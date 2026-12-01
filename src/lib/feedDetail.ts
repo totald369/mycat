@@ -103,7 +103,7 @@ function getFeedIndexes(): FeedDetailIndexes {
   return feedIndexes!;
 }
 
-/** CSV 로드 + slug 부여 (빌드·런타임 공용 캐시) */
+/** CSV 로드 + 등록된 상품 ID의 고정 URL 적용 (빌드·런타임 공용 캐시) */
 export function getAllFeedDetails(): FeedDetailItemWithSlug[] {
   if (cachedFeeds) return cachedFeeds;
 

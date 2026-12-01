@@ -1,5 +1,6 @@
 import { safeString } from "@/lib/feedSafeValues";
 import { FEED_SLUG_ALIASES } from "@/lib/feedSlugAliases";
+import feedSlugRegistry from "@/data/feedSlugRegistry.json";
 
 export { FEED_SLUG_ALIASES };
 
@@ -282,47 +283,83 @@ export type WithSlugInput = {
   rawType?: string;
 };
 
+type FeedSlugOptions = {
+  allowNew?: boolean;
+  registry?: Readonly<Record<string, string>>;
+};
+
 export function assignUniqueFeedSlugs<T extends WithSlugInput>(
-  items: T[],
+  items: readonly T[],
+  { allowNew = false, registry = feedSlugRegistry }: FeedSlugOptions = {},
 ): (T & { slug: string })[] {
-  const slugCounts = new Map<string, number>();
-  const result: (T & { slug: string })[] = [];
+  const byId = new Map(Object.entries(registry));
+  const canonical = new Set<string>();
+  for (const [id, slug] of byId) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || isLegacyCsvFeedId(slug)) {
+      throw new Error(`Invalid registered feed slug: ${id} → ${slug}`);
+    }
+    if (canonical.has(slug)) {
+      throw new Error(`Duplicate registered feed slug: ${slug}`);
+    }
+    canonical.add(slug);
+  }
 
+  const used = new Set(canonical);
+  for (const [from, to] of Object.entries(FEED_SLUG_ALIASES)) {
+    if (canonical.has(from) || !canonical.has(to)) {
+      throw new Error(`Invalid feed slug redirect: ${from} → ${to}`);
+    }
+    used.add(from);
+  }
+
+  const seenIds = new Set<string>();
+  const unregistered: T[] = [];
   for (const item of items) {
-    let base = buildBaseFeedSlug(item.brand, item.name);
-    const seen = slugCounts.get(base) ?? 0;
-    slugCounts.set(base, seen + 1);
+    if (seenIds.has(item.apiId)) {
+      throw new Error(`Duplicate feed ID in catalog: ${item.apiId}`);
+    }
+    if (resolveFeedSlugAlias(`csv-${item.apiId}`)) {
+      throw new Error(`Feed ID conflicts with a legacy redirect: ${item.apiId}`);
+    }
+    seenIds.add(item.apiId);
+    if (!byId.has(item.apiId)) unregistered.push(item);
+  }
 
+  if (!allowNew && unregistered.length > 0) {
+    const ids = unregistered.map((item) => item.apiId).join(", ");
+    throw new Error(`Unregistered feed IDs: ${ids}. Run npm run catalog:slugs.`);
+  }
+
+  // 새 상품에만 배정한다. 등록된 상품이 CSV에서 빠져도 주소는 예약 상태다.
+  unregistered.sort((a, b) => (a.apiId < b.apiId ? -1 : 1));
+  for (const item of unregistered) {
+    const generated = buildBaseFeedSlug(item.brand, item.name);
+    const base = isLegacyCsvFeedId(generated) ? `feed-${generated}` : generated;
     let slug = base;
-    if (seen > 0) {
+    if (used.has(slug)) {
       const kind =
         item.feedKind === "습식" || item.rawType === "wet"
           ? "wet"
           : item.feedKind === "건식" || item.rawType === "dry"
             ? "dry"
             : "";
-      if (kind && !base.endsWith(`-${kind}`)) {
-        const withKind = `${base}-${kind}`;
-        if ((slugCounts.get(withKind) ?? 0) === 0) {
-          slug = withKind;
-          slugCounts.set(withKind, 1);
-        } else {
-          slug = `${base}-${shortApiSuffix(item.apiId)}`;
-        }
+      const withKind =
+        kind && !base.endsWith(`-${kind}`) ? `${base}-${kind}` : base;
+      if (!used.has(withKind)) {
+        slug = withKind;
       } else {
-        slug = `${base}-${shortApiSuffix(item.apiId)}`;
+        const withId = `${base}-${shortApiSuffix(item.apiId)}`;
+        slug = withId;
+        for (let n = 2; used.has(slug); n++) {
+          slug = `${withId}-${n}`;
+        }
       }
     }
-
-    while (result.some((r) => r.slug === slug)) {
-      slug = `${base}-${shortApiSuffix(item.apiId)}`;
-      base = slug;
-    }
-
-    result.push({ ...item, slug });
+    byId.set(item.apiId, slug);
+    used.add(slug);
   }
 
-  return result;
+  return items.map((item) => ({ ...item, slug: byId.get(item.apiId)! }));
 }
 
 export function feedDetailPath(slug: string): string {
@@ -334,5 +371,7 @@ export function isLegacyCsvFeedId(param: string): boolean {
 }
 
 export function resolveFeedSlugAlias(param: string): string | undefined {
-  return FEED_SLUG_ALIASES[param];
+  return Object.prototype.hasOwnProperty.call(FEED_SLUG_ALIASES, param)
+    ? FEED_SLUG_ALIASES[param]
+    : undefined;
 }
