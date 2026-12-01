@@ -6,8 +6,8 @@ import {
   parseChipFoodLine,
   parseWeightKg,
   snackFrequencyFromStep3,
+  type CalculatorError,
   type CalculatorInput,
-  type CalculatorOutput,
   type CalculatorSuccess,
   type FeedKindLabel,
   type FoodInput,
@@ -234,62 +234,49 @@ export function validateWizardBeforeResult(
   return { ok: true };
 }
 
-export type WizardCalorieCompute = {
-  output: CalculatorOutput;
-  warnings: string[];
-};
+export type WizardCalorieOutput =
+  | CalculatorSuccess
+  | (CalculatorError & { needsFeedCorrection?: true });
 
 export function computeCaloriesWithWizard(
   catalog: FeedCatalogItem[],
-): WizardCalorieCompute {
-  const warnings: string[] = [];
+): WizardCalorieOutput {
   const w = readWizardState();
 
   if (!w.step1.birthDate.trim()) {
-    return {
-      output: { ok: false, error: "생년월일을 입력해 주세요." },
-      warnings,
-    };
+    return { ok: false, error: "생년월일을 입력해 주세요." };
   }
 
   const gender = genderOptionFromStep1Label(w.step1.gender);
   if (!gender) {
-    return {
-      output: { ok: false, error: "성별 및 중성화 여부를 선택해 주세요." },
-      warnings,
-    };
+    return { ok: false, error: "성별 및 중성화 여부를 선택해 주세요." };
   }
 
   const weightKg = parseWeightKg(w.step1.weight);
   if (weightKg == null) {
-    return {
-      output: { ok: false, error: "현재 체중(kg)을 올바르게 입력해 주세요." },
-      warnings,
-    };
+    return { ok: false, error: "현재 체중(kg)을 올바르게 입력해 주세요." };
   }
 
   const bodyType = bodyTypeFromStep2Bcs(w.step2.bcs);
   if (!bodyType) {
-    return {
-      output: { ok: false, error: "체형(BCS) 정보를 확인해 주세요." },
-      warnings,
-    };
+    return { ok: false, error: "체형(BCS) 정보를 확인해 주세요." };
   }
 
   const activityLevel = activityLevelFromStep2Label(w.step2.activity);
   if (!activityLevel) {
-    return {
-      output: { ok: false, error: "활동량 정보를 확인해 주세요." },
-      warnings,
-    };
+    return { ok: false, error: "활동량 정보를 확인해 주세요." };
   }
 
   const chipTexts = w.step3.chips.map((c) => c.text);
   const { foods, unmatched } = buildFoodsFromWizardChips(chipTexts, catalog);
   if (unmatched.length > 0) {
-    warnings.push(
-      `칼로리(DB)를 찾지 못했거나 형식이 다른 급여: ${unmatched.slice(0, 5).join(", ")}${unmatched.length > 5 ? " …" : ""}`,
-    );
+    const names = unmatched.slice(0, 5).join(", ");
+    const remaining = unmatched.length > 5 ? ` 외 ${unmatched.length - 5}개` : "";
+    return {
+      ok: false,
+      error: `칼로리를 확인할 수 없는 급여 항목이 있어요. (${names}${remaining}) 급여 정보에서 사료를 다시 검색해 선택해 주세요.`,
+      needsFeedCorrection: true,
+    };
   }
 
   const snackFrequency = snackFrequencyFromStep3(w.step3.snack);
@@ -304,8 +291,7 @@ export function computeCaloriesWithWizard(
     snackFrequency,
   };
 
-  const output = calculateCatCalories(input);
-  return { output, warnings };
+  return calculateCatCalories(input);
 }
 
 export function formatKcal(n: number): string {

@@ -25,8 +25,8 @@ import {
   resultTaglineLines,
   statusHeadline,
   type FeedCatalogItem,
+  type WizardCalorieOutput,
 } from "@/lib/wizardCalories";
-import type { CalculatorOutput } from "@/lib/calculator";
 import type { CalculatorSuccess } from "@/lib/calculator";
 import { designResource } from "@/components/design/designResourcePaths";
 import {
@@ -101,8 +101,7 @@ function CalorieIntakeDetail({ success }: { success: CalculatorSuccess }) {
 
 export default function ResultPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [output, setOutput] = useState<CalculatorOutput | null>(null);
-  const [warnings, setWarnings] = useState<string[]>([]);
+  const [output, setOutput] = useState<WizardCalorieOutput | null>(null);
   const usedPrefetchRef = useRef(false);
   /** 위저드에서 온 경우에만 true → 계산 완료 Lottie 후 결과 본문 */
   const [showCompleteSplash, setShowCompleteSplash] = useState(false);
@@ -157,7 +156,6 @@ export default function ResultPage() {
             throw new Error("invalid shared payload");
           }
           setOutput(sharePayloadToCalculatorSuccess(decoded.value));
-          setWarnings([]);
           setLoadError(null);
           usedPrefetchRef.current = true;
         } catch (e: unknown) {
@@ -181,7 +179,6 @@ export default function ResultPage() {
       const decoded = decodeShareResultPayload(share);
       if (decoded.ok) {
         setOutput(sharePayloadToCalculatorSuccess(decoded.value));
-        setWarnings([]);
         return;
       }
     }
@@ -191,10 +188,7 @@ export default function ResultPage() {
     try {
       const data = JSON.parse(raw) as { items?: FeedCatalogItem[] };
       sessionStorage.removeItem(FEED_CATALOG_PREFETCH_KEY);
-      const items = data.items ?? [];
-      const { output: out, warnings: w } = computeCaloriesWithWizard(items);
-      setOutput(out);
-      setWarnings(w);
+      setOutput(computeCaloriesWithWizard(data.items ?? []));
       usedPrefetchRef.current = true;
     } catch {
       sessionStorage.removeItem(FEED_CATALOG_PREFETCH_KEY);
@@ -222,9 +216,7 @@ export default function ResultPage() {
       })
       .then((items) => {
         if (cancelled) return;
-        const { output: out, warnings: w } = computeCaloriesWithWizard(items);
-        setOutput(out);
-        setWarnings(w);
+        setOutput(computeCaloriesWithWizard(items));
       })
       .catch((e: Error) => {
         if (!cancelled) setLoadError(e.message);
@@ -238,6 +230,7 @@ export default function ResultPage() {
   const success = output?.ok === true ? output : null;
   const errMsg =
     loadError ?? (output?.ok === false ? output.error : null);
+  const needsFeedCorrection = output?.ok === false && output.needsFeedCorrection;
 
   useLayoutEffect(() => {
     if (!success) return;
@@ -386,14 +379,8 @@ export default function ResultPage() {
         ) : null}
 
         {errMsg && output !== null ? (
-          <p className="text-center text-sm text-red-600" role="alert">
+          <p className="break-words text-center text-sm text-red-600" role="alert">
             {errMsg}
-          </p>
-        ) : null}
-
-        {warnings.length > 0 ? (
-          <p className="text-center text-xs leading-relaxed text-amber-800">
-            {warnings.join(" ")}
           </p>
         ) : null}
 
@@ -572,6 +559,14 @@ export default function ResultPage() {
         >
           {saveMessage ?? shareMessage}
         </div>
+      ) : null}
+
+      {needsFeedCorrection ? (
+        <WizardBottomBar>
+          <PawPrimaryLink href="/step3" className="text-center">
+            급여 정보 수정하기
+          </PawPrimaryLink>
+        </WizardBottomBar>
       ) : null}
 
       {success && !showCompleteSplash ? (
