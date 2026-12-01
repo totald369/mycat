@@ -15,8 +15,7 @@ const PRODUCTS = [
   { id: "50", code: "704", locale: "en" },
   { id: "120", code: "5812", locale: "en" },
   { id: "121", code: "5810", locale: "en" },
-  { id: "122", code: "9134", locale: "en" },
-  { id: "123", code: "9132", locale: "en" },
+  // 122·123은 국내 롱제비티 레시피로, 해외 Our Best 제품과 매핑하지 않는다.
   { id: "124", code: "812", locale: "en" },
   { id: "125", code: "5434h", locale: "en" },
   { id: "126", code: "801", locale: "en" },

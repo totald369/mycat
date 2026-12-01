@@ -22,4 +22,7 @@ export const FEED_SLUG_ALIASES: Record<string, string> = {
   "purina-fancy-feast-pate": "purina-fancy-feast-salmon-85g-wet",
   "purina-pate": "purina-chicken-pate-85g",
   "purina-shred": "purina-chicken-salmon-85g",
+  // 알모네이처 롱제비티 국내 건식 제품으로 정정
+  "almo-nature-hfc-wet": "almo-nature-sterilized-hfc",
+  "almo-nature-pork-hfc": "almo-nature-sterilized-pork-hfc",
 };
