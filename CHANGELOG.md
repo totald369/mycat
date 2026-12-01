@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+- 사료 추가 요청 시트 14~28행을 검토하고 로우즈 오쥬 파우치 70g 4종과 보레알 캔 80g 6종을 등록했습니다. 영양 성분은 제조사 표기 기준이고 원재료는 주요 원료를 기록했습니다. [로우즈 참치·고등어](https://rawznaturalpetfood.com/product/aujou-tuna-mackerel-recipe/), [호박](https://rawznaturalpetfood.com/product/aujou-chicken-pumpkin-recipe/), [오리](https://rawznaturalpetfood.com/product/aujou-chicken-duck-recipe/), [치킨간](https://rawznaturalpetfood.com/product/aujou-chicken-liver-recipe/), [치킨간 열량 표기](https://www.maddiespet.com/14409-rawz-aujou-cat-chicken-breast-n-chicken-liver-8-2-46oz), [보레알 제조사 캔 목록](https://borealpetfood.com/Cats/)
+- 닥터클라우더 인도어(14·18행)는 표시 열량 확인을 위해, 쉐리 블랙라벨 무스(16행)와 퓨리나 프로플랜(19행)은 제품 세부 종류 확인을 위해 등록을 보류했습니다. 힐스 GI 바이옴(17행)과 로얄캐닌 스테럴라이즈드(20행)는 기존 상품을 확인했습니다. 이나바 트윈컵 테린(27~28행)은 제조사가 종합영양식과 함께 급여하도록 안내하며, 현재 카탈로그는 단독 급여 계산에서 보조식을 구분할 수 없어 등록을 보류했습니다. [이나바 참치·닭가슴살](https://inabapetfood.co.kr/shop/item.php?it_id=1638758937), [관자](https://www.inabapetfood.co.kr/shop/item.php?it_id=1638759226)
 - 공유 링크 발급을 계산 결과로 제한했습니다. 운영에서는 공용 Redis에 저장이 확인된 경우에만 단축 링크를 발급하며, 기존 SQLite·파일에 남은 결과 링크와 구형 결과 URL을 계속 읽을 수 있습니다.
 - 운영 공유 링크는 영속 Redis 연결이 필요합니다. Vercel Marketplace가 자동 등록하는 서버 전용 `KV_REST_API_URL`, `KV_REST_API_TOKEN`과 Upstash의 직접 연결 변수 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`을 지원합니다. 저장소를 사용할 수 없으면 새 링크 발급은 실패로 안내합니다.
 - 생년월일은 오늘까지 최근 40년 이내, 체중·1회 급여량은 양수, 하루 급여 횟수는 1 이상의 정수로 검사합니다. 결과 화면에서도 저장된 입력을 검증하고 수정할 단계로 안내합니다.
