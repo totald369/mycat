@@ -55,6 +55,12 @@ const ShareLoaderLottie = dynamic(
   { ssr: false },
 );
 
+const CORRECTION_LINKS = {
+  1: { href: "/step1", label: "기본 정보 수정하기" },
+  2: { href: "/step2", label: "체형·활동량 수정하기" },
+  3: { href: "/step3", label: "급여 정보 수정하기" },
+} as const;
+
 function kcalBig(value: number, accent?: boolean) {
   const n = Math.round(value);
   return (
@@ -143,6 +149,10 @@ export default function ResultPage() {
             `/api/share/${encodeURIComponent(shortId)}`,
             { signal: controller.signal },
           );
+          if (res.status === 503) {
+            setLoadError("공유 결과를 잠시 불러올 수 없어요. 잠시 후 다시 시도해 주세요.");
+            return;
+          }
           if (!res.ok) {
             throw new Error("shared result not found");
           }
@@ -174,13 +184,17 @@ export default function ResultPage() {
     }
 
     const share = params.get("s");
-    if (share) {
+    if (share !== null) {
       usedPrefetchRef.current = true;
       const decoded = decodeShareResultPayload(share);
       if (decoded.ok) {
         setOutput(sharePayloadToCalculatorSuccess(decoded.value));
-        return;
+      } else {
+        setLoadError(
+          "공유 링크가 잘못되었거나 손상되었어요. 결과 화면에서 다시 공유해 주세요.",
+        );
       }
+      return;
     }
 
     const raw = sessionStorage.getItem(FEED_CATALOG_PREFETCH_KEY);
@@ -230,7 +244,7 @@ export default function ResultPage() {
   const success = output?.ok === true ? output : null;
   const errMsg =
     loadError ?? (output?.ok === false ? output.error : null);
-  const needsFeedCorrection = output?.ok === false && output.needsFeedCorrection;
+  const correctionLink = output?.ok === false ? CORRECTION_LINKS[output.correctionStep] : null;
 
   useLayoutEffect(() => {
     if (!success) return;
@@ -561,10 +575,10 @@ export default function ResultPage() {
         </div>
       ) : null}
 
-      {needsFeedCorrection ? (
+      {correctionLink ? (
         <WizardBottomBar>
-          <PawPrimaryLink href="/step3" className="text-center">
-            급여 정보 수정하기
+          <PawPrimaryLink href={correctionLink.href} className="text-center">
+            {correctionLink.label}
           </PawPrimaryLink>
         </WizardBottomBar>
       ) : null}

@@ -39,7 +39,11 @@ import { IconClose, IconPlus, IconSearch } from "@/components/wireframe/icons";
 import { CALCULATING_OVERLAY_VIDEOS } from "@/constants/calculatingOverlayVideos";
 import { DISPLAY_BUTTON, DISPLAY_TITLE } from "@/constants/displayTextSvg";
 import { SESSION_SHOW_RESULT_COMPLETE_SPLASH } from "@/constants/resultNavigation";
-import { parseChipFoodLine } from "@/lib/calculator";
+import {
+  parseFeedingGrams,
+  parseFeedingTimes,
+  splitChipFoodLine,
+} from "@/lib/calculator";
 import { prefetchFeedCatalogForResult } from "@/lib/feedCatalogPrefetch";
 import { validateWizardBeforeResult } from "@/lib/wizardCalories";
 import { useRequireWizardStep } from "@/lib/wizardFlow";
@@ -144,8 +148,19 @@ export default function Step3Page() {
       scrollToSection(feedSectionRef);
       return;
     }
-    const g = grams.trim() || "10";
-    const t = times.trim() || "1";
+    const g = grams.trim();
+    const t = times.trim();
+    if (parseFeedingGrams(g) == null) {
+      setResultError("1회 급여량은 0g보다 큰 숫자로 입력해 주세요.");
+      scrollToSection(feedSectionRef);
+      return;
+    }
+    if (parseFeedingTimes(t) == null) {
+      setResultError("하루 급여 횟수는 1회 이상의 정수로 입력해 주세요.");
+      scrollToSection(feedSectionRef);
+      return;
+    }
+    setResultError(null);
     const text = `${name}/${g}g/${t}회`;
     if (editingChipId) {
       setChips((c) =>
@@ -167,12 +182,12 @@ export default function Step3Page() {
       resetFeedInputs();
       return;
     }
-    const parsed = parseChipFoodLine(chip.text);
+    const parsed = splitChipFoodLine(chip.text);
     if (!parsed) return;
     setEditingChipId(chip.id);
     setSearch(parsed.namePart);
-    setGrams(formatGramsForInput(parsed.amountG));
-    setTimes(formatGramsForInput(parsed.timesPerDay));
+    setGrams(parsed.grams);
+    setTimes(parsed.times);
   };
 
   const removeChip = (id: string) => {
@@ -401,6 +416,7 @@ export default function Step3Page() {
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-[#f5f1ed] px-4 py-3">
                     <input
                       type="text"
+                      inputMode="decimal"
                       value={grams}
                       onChange={(e) => setGrams(e.target.value)}
                       placeholder="10"
@@ -413,6 +429,7 @@ export default function Step3Page() {
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-[#f5f1ed] px-4 py-3">
                     <input
                       type="text"
+                      inputMode="numeric"
                       value={times}
                       onChange={(e) => setTimes(e.target.value)}
                       placeholder="1"

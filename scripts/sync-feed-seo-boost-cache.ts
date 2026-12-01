@@ -1,20 +1,13 @@
 #!/usr/bin/env npx tsx
-/** DB의 SEO 부스트 콘텐츠 → prisma/feedSeoBoost.json (SSG 빌드용) */
+/** 명시적으로 요청한 경우에만 DB의 SEO 콘텐츠를 배포용 JSON으로 내보낸다. */
 import { syncCacheFromDb } from "../src/lib/feedSeoBoostService";
 
 async function main() {
-  try {
-    await syncCacheFromDb();
-    console.log("feedSeoBoost.json synced from DB");
-  } catch (e) {
-    console.warn(
-      "SEO boost cache sync skipped:",
-      e instanceof Error ? e.message : e,
-    );
-  }
+  await syncCacheFromDb({ protectExistingContents: true });
+  console.log("feedSeoBoost.json synced from DB");
 }
 
 main().catch((e) => {
-  console.error(e);
-  process.exit(1);
+  console.error("SEO boost sync failed:", e instanceof Error ? e.message : e);
+  process.exitCode = 1;
 });

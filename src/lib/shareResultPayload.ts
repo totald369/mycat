@@ -2,6 +2,7 @@ import type { CalculatorSuccess, CalorieStatus } from "@/lib/calculator";
 
 const VERSION_V1 = 1 as const;
 const VERSION_V2 = 2 as const;
+const MAX_ENCODED_SHARE_LENGTH = 2048;
 
 export type ShareResultPayloadV1 = {
   v: typeof VERSION_V1;
@@ -97,10 +98,10 @@ function parsePayload(raw: unknown): ShareResultPayload | null {
     recommendedCalories: base.recommendedCalories,
     totalCalories: base.totalCalories,
     foodCalories: base.foodCalories,
-    snackCalories: base.snackCalories,
-    diffPercent: base.diffPercent,
     dryFoodCalories: o.dryFoodCalories,
     wetFoodCalories: o.wetFoodCalories,
+    snackCalories: base.snackCalories,
+    diffPercent: base.diffPercent,
   };
   return v2;
 }
@@ -143,7 +144,7 @@ export function decodeShareResultPayload(
   encoded: string,
 ): { ok: true; value: ShareResultPayload } | { ok: false } {
   const trimmed = encoded.trim();
-  if (!trimmed) return { ok: false };
+  if (!trimmed || trimmed.length > MAX_ENCODED_SHARE_LENGTH) return { ok: false };
   try {
     const json = base64UrlToUtf8(trimmed);
     const parsed = JSON.parse(json) as unknown;
@@ -153,6 +154,12 @@ export function decodeShareResultPayload(
   } catch {
     return { ok: false };
   }
+}
+
+/** Persist only the supported fields, in a consistent format for deduplication. */
+export function normalizeShareResultPayload(encoded: string): string | null {
+  const decoded = decodeShareResultPayload(encoded);
+  return decoded.ok ? utf8ToBase64Url(JSON.stringify(decoded.value)) : null;
 }
 
 /** 공유 링크 전용: 화면에 필요한 필드만 채우고 나머지는 더미 */

@@ -3,19 +3,12 @@ import { useLayoutEffect, useState } from "react";
 import {
   activityLevelFromStep2Label,
   bodyTypeFromStep2Bcs,
-  genderOptionFromStep1Label,
-  parseWeightKg,
 } from "@/lib/calculator";
+import { validateWizardBasics } from "@/lib/wizardCalories";
 import { readWizardState } from "@/lib/wizardStorage";
 
 export function isStep1Complete(): boolean {
-  const s = readWizardState().step1;
-  return (
-    s.name.trim().length > 0 &&
-    s.birthDate.trim().length > 0 &&
-    genderOptionFromStep1Label(s.gender) != null &&
-    parseWeightKg(s.weight) != null
-  );
+  return validateWizardBasics(readWizardState().step1).ok;
 }
 
 export function isStep2Complete(): boolean {

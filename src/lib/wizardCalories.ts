@@ -6,14 +6,19 @@ import {
   parseChipFoodLine,
   parseWeightKg,
   snackFrequencyFromStep3,
+  validateBirthDate,
   type CalculatorError,
   type CalculatorInput,
   type CalculatorSuccess,
   type FeedKindLabel,
   type FoodInput,
 } from "@/lib/calculator";
-import type { Step3ChipPersist } from "@/lib/wizardStorage";
-import { readWizardState } from "@/lib/wizardStorage";
+import {
+  readWizardState,
+  type Step1Persist,
+  type Step3ChipPersist,
+  type WizardPersistState,
+} from "@/lib/wizardStorage";
 
 export type FeedCatalogItem = {
   id: string;
@@ -159,115 +164,107 @@ export type ValidateWizardBeforeResultOptions = {
   snack?: string | null;
 };
 
-/**
- * 결과 화면 이동 전 최소 검증 (Step1~2 필수값 + 급여 칩 1개 이상 + 칩 문자열 형식).
- */
-export function validateWizardBeforeResult(
-  options?: ValidateWizardBeforeResultOptions,
-): { ok: true } | { ok: false; error: string } {
-  const w = readWizardState();
-  const chips =
-    options?.chips !== undefined ? options.chips : w.step3.chips;
+type BasicFields = Pick<Step1Persist, "name" | "birthDate" | "gender" | "weight">;
+type BasicInput = Pick<CalculatorInput, "birthDate" | "genderOption" | "weightKg">;
 
-  if (!w.step1.name.trim()) {
-    return { ok: false, error: "Step1에서 이름을 입력해 주세요." };
+export function validateWizardBasics(
+  fields: BasicFields,
+  refDate: Date = new Date(),
+): { ok: true; input: BasicInput } | CalculatorError {
+  if (!fields.name.trim()) {
+    return { ok: false, error: "이름을 입력해 주세요." };
   }
-
-  if (!w.step1.birthDate.trim()) {
-    return { ok: false, error: "Step1에서 생년월일을 입력해 주세요." };
+  const genderOption = genderOptionFromStep1Label(fields.gender);
+  if (!genderOption) {
+    return { ok: false, error: "성별 및 중성화 여부를 선택해 주세요." };
   }
+  const date = validateBirthDate(fields.birthDate, refDate);
+  if (!date.ok) return date;
+  const weightKg = parseWeightKg(fields.weight);
+  if (weightKg == null) {
+    return { ok: false, error: "현재 체중(kg)을 올바르게 입력해 주세요." };
+  }
+  return { ok: true, input: { birthDate: fields.birthDate.trim(), genderOption, weightKg } };
+}
 
-  if (!genderOptionFromStep1Label(w.step1.gender)) {
+type WizardValidationError = CalculatorError & { correctionStep: 1 | 2 | 3 };
+
+function validateWizard(
+  w: WizardPersistState,
+  options: ValidateWizardBeforeResultOptions | undefined,
+  refDate: Date,
+): { ok: true; input: Omit<CalculatorInput, "foods">; chips: Step3ChipPersist[] }
+  | WizardValidationError {
+  const basics = validateWizardBasics(w.step1, refDate);
+  if (!basics.ok) return { ...basics, correctionStep: 1 };
+
+  const bodyType = bodyTypeFromStep2Bcs(w.step2.bcs);
+  if (!bodyType) {
     return {
       ok: false,
-      error: "Step1에서 성별 및 중성화 여부를 선택해 주세요.",
+      error: "체형(BCS)을 선택해 주세요.",
+      correctionStep: 2,
     };
   }
-
-  if (parseWeightKg(w.step1.weight) == null) {
+  const activityLevel = activityLevelFromStep2Label(w.step2.activity);
+  if (!activityLevel) {
     return {
       ok: false,
-      error: "Step1에서 현재 체중(kg)을 올바르게 입력해 주세요.",
-    };
-  }
-
-  if (!bodyTypeFromStep2Bcs(w.step2.bcs)) {
-    return {
-      ok: false,
-      error: "Step2에서 체형(BCS)을 선택해 주세요.",
-    };
-  }
-
-  if (!activityLevelFromStep2Label(w.step2.activity)) {
-    return {
-      ok: false,
-      error: "Step2에서 활동량을 선택해 주세요.",
+      error: "활동량을 선택해 주세요.",
+      correctionStep: 2,
     };
   }
 
   const snack =
     options?.snack !== undefined ? options.snack : w.step3.snack;
-  if (!snack) {
+  const snackFrequency = snackFrequencyFromStep3(snack);
+  if (!snackFrequency) {
     return {
       ok: false,
       error: "간식 급여 빈도를 선택해 주세요.",
+      correctionStep: 3,
     };
   }
 
-  if (chips.length < 1) {
+  const chips = options?.chips ?? w.step3.chips;
+  if (chips.length === 0) {
     return {
       ok: false,
       error: "급여 사료를 한 가지 이상 추가해 주세요.",
+      correctionStep: 3,
     };
   }
 
-  for (const c of chips) {
-    if (!parseChipFoodLine(c.text)) {
-      return {
-        ok: false,
-        error:
-          "급여 항목 형식을 확인해 주세요. (사료명/그램g/횟수회, 예: 로얄캐닌/10g/1회)",
-      };
-    }
+  const invalidChip = chips.find((chip) => !parseChipFoodLine(chip.text));
+  if (invalidChip) {
+    return {
+      ok: false,
+      error: `급여 항목을 확인해 주세요. (${invalidChip.text}) 급여량은 0g보다 크게, 하루 횟수는 1회 이상의 정수로 입력해 주세요.`,
+      correctionStep: 3,
+    };
   }
 
-  return { ok: true };
+  return { ok: true, input: { ...basics.input, bodyType, activityLevel, snackFrequency }, chips };
+}
+
+export function validateWizardBeforeResult(
+  options?: ValidateWizardBeforeResultOptions,
+  refDate: Date = new Date(),
+): { ok: true } | WizardValidationError {
+  return validateWizard(readWizardState(), options, refDate);
 }
 
 export type WizardCalorieOutput =
   | CalculatorSuccess
-  | (CalculatorError & { needsFeedCorrection?: true });
+  | WizardValidationError;
 
 export function computeCaloriesWithWizard(
   catalog: FeedCatalogItem[],
+  refDate: Date = new Date(),
 ): WizardCalorieOutput {
-  const w = readWizardState();
-
-  if (!w.step1.birthDate.trim()) {
-    return { ok: false, error: "생년월일을 입력해 주세요." };
-  }
-
-  const gender = genderOptionFromStep1Label(w.step1.gender);
-  if (!gender) {
-    return { ok: false, error: "성별 및 중성화 여부를 선택해 주세요." };
-  }
-
-  const weightKg = parseWeightKg(w.step1.weight);
-  if (weightKg == null) {
-    return { ok: false, error: "현재 체중(kg)을 올바르게 입력해 주세요." };
-  }
-
-  const bodyType = bodyTypeFromStep2Bcs(w.step2.bcs);
-  if (!bodyType) {
-    return { ok: false, error: "체형(BCS) 정보를 확인해 주세요." };
-  }
-
-  const activityLevel = activityLevelFromStep2Label(w.step2.activity);
-  if (!activityLevel) {
-    return { ok: false, error: "활동량 정보를 확인해 주세요." };
-  }
-
-  const chipTexts = w.step3.chips.map((c) => c.text);
+  const validation = validateWizard(readWizardState(), undefined, refDate);
+  if (!validation.ok) return validation;
+  const chipTexts = validation.chips.map((c) => c.text);
   const { foods, unmatched } = buildFoodsFromWizardChips(chipTexts, catalog);
   if (unmatched.length > 0) {
     const names = unmatched.slice(0, 5).join(", ");
@@ -275,23 +272,12 @@ export function computeCaloriesWithWizard(
     return {
       ok: false,
       error: `칼로리를 확인할 수 없는 급여 항목이 있어요. (${names}${remaining}) 급여 정보에서 사료를 다시 검색해 선택해 주세요.`,
-      needsFeedCorrection: true,
+      correctionStep: 3,
     };
   }
 
-  const snackFrequency = snackFrequencyFromStep3(w.step3.snack);
-
-  const input: CalculatorInput = {
-    birthDate: w.step1.birthDate.trim(),
-    genderOption: gender,
-    weightKg,
-    bodyType,
-    activityLevel,
-    foods,
-    snackFrequency,
-  };
-
-  return calculateCatCalories(input);
+  const output = calculateCatCalories({ ...validation.input, foods }, refDate);
+  return output.ok ? output : { ...output, correctionStep: 3 };
 }
 
 export function formatKcal(n: number): string {

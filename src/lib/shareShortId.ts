@@ -1,6 +1,14 @@
 /** Matches Prisma shortId + file-store ids used in /api/share/[id] */
 const SHARE_ID_RE = /^[A-Za-z0-9_-]{6,32}$/;
 
+export function isShareShortId(value: unknown): value is string {
+  return typeof value === "string" && SHARE_ID_RE.test(value);
+}
+
+export function shareResultPath(id: string): string {
+  return `/result?sid=${isShareShortId(id) ? id : ""}`;
+}
+
 /**
  * Resolves a short share id from a raw `sid` query value (possibly double-URL-encoded
  * or suffixed with garbage after a valid id).

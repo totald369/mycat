@@ -128,7 +128,9 @@ export async function savePilotFeedApiIds(
   return unique;
 }
 
-export async function syncCacheFromDb(): Promise<void> {
+export async function syncCacheFromDb(
+  { protectExistingContents = false }: { protectExistingContents?: boolean } = {},
+): Promise<void> {
   const [pilotRows, contentRows] = await Promise.all([
     prisma.seoBoostPilotFeed.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.feedSeoBoostContent.findMany(),
@@ -142,6 +144,17 @@ export async function syncCacheFromDb(): Promise<void> {
       comparisonPoints: JSON.parse(row.comparisonPoints) as string[],
       source: boostSourceFromModel(row.openaiModel),
     };
+  }
+
+  if (protectExistingContents) {
+    const dbIds = new Set(contentRows.map((row) => row.feedApiId));
+    const missing = Object.keys(loadFeedSeoBoostCache().contents)
+      .filter((id) => !dbIds.has(id));
+    if (missing.length > 0) {
+      throw new Error(
+        `기존 SEO 콘텐츠 ${missing.length}건이 DB에 없어 JSON을 갱신하지 않았습니다. 올바른 DB를 확인해 주세요.`,
+      );
+    }
   }
 
   writeFeedSeoBoostCache({

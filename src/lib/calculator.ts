@@ -94,23 +94,46 @@ function parseISODate(ymd: string): Date | null {
   return dt;
 }
 
-/**
- * 기준일 기준 완료된 개월 수 (생일이 아직 안 지났으면 1개월 차감).
- */
-export function ageInCompletedMonths(
-  birthDateStr: string,
+export function getBirthDateBounds(ref: Date = new Date()) {
+  const toYmd = (year: number, month: number, day: number) =>
+    `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const year = ref.getFullYear();
+  const month = ref.getMonth();
+  const day = ref.getDate();
+  const oldestYear = year - 40;
+  const oldestDay = Math.min(day, new Date(oldestYear, month + 1, 0).getDate());
+  return {
+    minBirthDate: toYmd(oldestYear, month, oldestDay),
+    maxBirthDate: toYmd(year, month, day),
+  };
+}
+
+export function validateBirthDate(
+  raw: string,
   ref: Date = new Date(),
-): number {
-  const birth = parseISODate(birthDateStr);
-  if (!birth) return NaN;
-  const refDay = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
-  const b = new Date(birth.getFullYear(), birth.getMonth(), birth.getDate());
-  if (refDay < b) return 0;
+): { ok: true; ageMonths: number } | CalculatorError {
+  const value = raw.trim();
+  if (!value) return { ok: false, error: "생년월일을 입력해 주세요." };
+  const birth = parseISODate(value);
+  if (!birth) return { ok: false, error: "올바른 생년월일을 입력해 주세요." };
+  const { minBirthDate, maxBirthDate } = getBirthDateBounds(ref);
+  if (value > maxBirthDate) {
+    return { ok: false, error: "생년월일은 오늘보다 나중일 수 없어요." };
+  }
+  if (value < minBirthDate) {
+    return { ok: false, error: "최근 40년 이내의 생년월일을 입력해 주세요." };
+  }
   let months =
-    (refDay.getFullYear() - b.getFullYear()) * 12 +
-    (refDay.getMonth() - b.getMonth());
-  if (refDay.getDate() < b.getDate()) months -= 1;
-  return Math.max(0, months);
+    (ref.getFullYear() - birth.getFullYear()) * 12 +
+    (ref.getMonth() - birth.getMonth());
+  if (ref.getDate() < birth.getDate()) months -= 1;
+  return { ok: true, ageMonths: months };
+}
+
+/** 기준일 기준 완료된 개월 수. 유효하지 않은 생년월일은 NaN. */
+export function ageInCompletedMonths(birthDate: string, ref: Date = new Date()): number {
+  const result = validateBirthDate(birthDate, ref);
+  return result.ok ? result.ageMonths : NaN;
 }
 
 // --- 요인 ---
@@ -236,9 +259,19 @@ export function calculateCatCalories(
     return { ok: false, error: "체중(kg)이 올바르지 않습니다." };
   }
 
-  const ageMonths = ageInCompletedMonths(birthDate, refDate);
-  if (Number.isNaN(ageMonths)) {
-    return { ok: false, error: "생년월일 형식이 올바르지 않습니다." };
+  const age = validateBirthDate(birthDate, refDate);
+  if (!age.ok) return age;
+  const { ageMonths } = age;
+
+  if (foods.length === 0) {
+    return { ok: false, error: "급여 사료를 한 가지 이상 추가해 주세요." };
+  }
+  if (foods.some(({ kcalPer100g, amountG, timesPerDay }) =>
+    !Number.isFinite(kcalPer100g) || kcalPer100g <= 0 ||
+    !Number.isFinite(amountG) || amountG <= 0 ||
+    !Number.isSafeInteger(timesPerDay) || timesPerDay < 1,
+  )) {
+    return { ok: false, error: "급여량과 하루 급여 횟수를 확인해 주세요." };
   }
 
   const rer = rerFromWeightKg(weightKg);
@@ -261,6 +294,9 @@ export function calculateCatCalories(
   const totalCalories = foodCalories + snackCalories;
   const diffPercent =
     ((totalCalories - recommendedCalories) / recommendedCalories) * 100;
+  if (!Number.isFinite(totalCalories) || !Number.isFinite(diffPercent)) {
+    return { ok: false, error: "입력값이 계산 범위를 벗어났어요. 체중과 급여량을 확인해 주세요." };
+  }
 
   return {
     ok: true,
@@ -282,6 +318,12 @@ export function calculateCatCalories(
 
 // --- UI(한글) → 계산기 타입 (Step1~3 연동용) ---
 
+function lookupOption<T>(options: Record<string, T>, label: string | null): T | null {
+  return typeof label === "string" && Object.prototype.hasOwnProperty.call(options, label)
+    ? options[label]
+    : null;
+}
+
 const GENDER_STEP1_TO_OPTION: Record<string, GenderOption> = {
   남: "male_intact",
   "남(중성화)": "male_neutered",
@@ -292,8 +334,7 @@ const GENDER_STEP1_TO_OPTION: Record<string, GenderOption> = {
 export function genderOptionFromStep1Label(
   label: string | null,
 ): GenderOption | null {
-  if (!label) return null;
-  return GENDER_STEP1_TO_OPTION[label] ?? null;
+  return lookupOption(GENDER_STEP1_TO_OPTION, label);
 }
 
 const BCS_TO_BODY: Record<string, BodyType> = {
@@ -305,7 +346,7 @@ const BCS_TO_BODY: Record<string, BodyType> = {
 };
 
 export function bodyTypeFromStep2Bcs(bcs: string): BodyType | null {
-  return BCS_TO_BODY[bcs] ?? null;
+  return lookupOption(BCS_TO_BODY, bcs);
 }
 
 const ACTIVITY_TO_LEVEL: Record<string, ActivityLevel> = {
@@ -317,7 +358,7 @@ const ACTIVITY_TO_LEVEL: Record<string, ActivityLevel> = {
 export function activityLevelFromStep2Label(
   title: string,
 ): ActivityLevel | null {
-  return ACTIVITY_TO_LEVEL[title] ?? null;
+  return lookupOption(ACTIVITY_TO_LEVEL, title);
 }
 
 const SNACK_LABEL_TO_FREQ: Record<string, SnackFrequency> = {
@@ -330,34 +371,51 @@ const SNACK_LABEL_TO_FREQ: Record<string, SnackFrequency> = {
 
 export function snackFrequencyFromStep3(
   snack: string | null,
-): SnackFrequency {
-  if (!snack) return "none";
-  return SNACK_LABEL_TO_FREQ[snack] ?? "none";
+): SnackFrequency | null {
+  return lookupOption(SNACK_LABEL_TO_FREQ, snack);
 }
 
 /**
- * Step3 칩 문자열 `…/10g/2회` 에서 g·회·이름 앞부분 추출.
- * 이름에 `/`가 있으면 마지막 두 세그먼트만 g/회로 간주합니다.
+ * 숫자를 검증하기 전에 분리해, 이전에 저장된 잘못된 항목도 편집할 수 있게 한다.
+ * 제품명에 `/`가 있어도 마지막 두 세그먼트만 급여량과 횟수로 읽는다.
  */
+export function splitChipFoodLine(text: string) {
+  const m = /^(.+)\/([^/]*)g\/([^/]*)회$/.exec(text.trim());
+  const namePart = m?.[1].trim();
+  return m && namePart ? { namePart, grams: m[2], times: m[3] } : null;
+}
+
 export function parseChipFoodLine(text: string): {
   namePart: string;
   amountG: number;
   timesPerDay: number;
 } | null {
-  const trimmed = text.trim();
-  const m = trimmed.match(/^(.+)\/([\d.]+)g\/([\d.]+)회$/);
-  if (!m) return null;
-  const amountG = Number.parseFloat(m[2]);
-  const timesPerDay = Number.parseFloat(m[3]);
-  if (!Number.isFinite(amountG) || !Number.isFinite(timesPerDay)) return null;
-  if (amountG < 0 || timesPerDay < 0) return null;
-  return { namePart: m[1].trim(), amountG, timesPerDay };
+  const fields = splitChipFoodLine(text);
+  if (!fields) return null;
+  const amountG = parseFeedingGrams(fields.grams);
+  const timesPerDay = parseFeedingTimes(fields.times);
+  if (amountG == null || timesPerDay == null) return null;
+  return { namePart: fields.namePart, amountG, timesPerDay };
 }
 
-export function parseWeightKg(weightStr: string): number | null {
-  const t = weightStr.trim().replace(",", ".");
-  if (!t) return null;
-  const n = Number.parseFloat(t);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return n;
+function parsePositiveDecimal(raw: string): number | null {
+  const value = raw.trim();
+  if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)) return null;
+  const n = Number(value.replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function parseWeightKg(value: string): number | null {
+  return parsePositiveDecimal(value);
+}
+
+export function parseFeedingGrams(value: string): number | null {
+  return parsePositiveDecimal(value);
+}
+
+export function parseFeedingTimes(raw: string): number | null {
+  const value = raw.trim();
+  if (!/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n >= 1 ? n : null;
 }

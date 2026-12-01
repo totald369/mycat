@@ -1,42 +1,28 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { getUrlByShortId } from "@/lib/urlShortenerStore";
+import { normalizeShareResultPayload } from "@/lib/shareResultPayload";
+import { readShareResult } from "@/lib/shareResultStore";
+import { isShareShortId } from "@/lib/shareShortId";
+import { readLegacyFileShare } from "@/lib/urlShortenerStore";
 
-const ID_RE = /^[A-Za-z0-9_-]{6,32}$/;
+const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  if (!ID_RE.test(id)) {
-    return NextResponse.json({ error: "invalid id" }, { status: 400 });
+  if (!isShareShortId(id)) {
+    return Response.json({ error: "invalid id" }, { status: 400, headers: NO_STORE });
   }
 
   try {
-    const row = await prisma.sharedResult.findUnique({
-      where: { shortId: id },
-      select: { payload: true },
-    });
-    if (row?.payload) {
-      return NextResponse.json({ encoded: row.payload });
-    }
+    const encoded = (await readLegacyFileShare(id)) ?? (await readShareResult(id));
+    const payload = encoded && normalizeShareResultPayload(encoded);
+    if (payload) return Response.json({ encoded: payload }, { headers: NO_STORE });
+    return Response.json({ error: "not found" }, { status: 404, headers: NO_STORE });
   } catch {
-    // Prisma 접근 실패 시에도 shortener store fallback을 시도한다.
+    return Response.json(
+      { error: "share storage unavailable" },
+      { status: 503, headers: NO_STORE },
+    );
   }
-
-  const mappedUrl = await getUrlByShortId(id);
-  if (mappedUrl) {
-    try {
-      const url = new URL(mappedUrl);
-      const encoded = (url.searchParams.get("s") ?? "").trim();
-      if (encoded) {
-        return NextResponse.json({ encoded });
-      }
-    } catch {
-      /* invalid URL in shortener store */
-    }
-  }
-
-  return NextResponse.json({ error: "not found" }, { status: 404 });
 }

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FieldLabel } from "@/components/design/FieldLabel";
 import { PawPrimaryButton } from "@/components/design/PawButton";
 import { WizardBottomBar } from "@/components/design/WizardBottomBar";
@@ -27,7 +27,8 @@ import {
 import { BreedSearchModal } from "@/components/wireframe/BreedSearchModal";
 import { IconSearch } from "@/components/wireframe/icons";
 import { DISPLAY_BUTTON, DISPLAY_TITLE } from "@/constants/displayTextSvg";
-import { parseWeightKg } from "@/lib/calculator";
+import { getBirthDateBounds } from "@/lib/calculator";
+import { validateWizardBasics } from "@/lib/wizardCalories";
 import { patchWizardState, readWizardState } from "@/lib/wizardStorage";
 
 const GENDER_OPTIONS = [
@@ -92,41 +93,16 @@ export default function Step1Page() {
     return () => clearTimeout(timer);
   }, [error]);
 
-  const { maxBirthDate, minBirthDate } = useMemo(() => {
-    const ymd = (d: Date) => {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    };
-    const today = new Date();
-    const oldest = new Date(today);
-    oldest.setFullYear(oldest.getFullYear() - 40);
-    return { maxBirthDate: ymd(today), minBirthDate: ymd(oldest) };
-  }, []);
+  const { maxBirthDate, minBirthDate } = getBirthDateBounds();
 
   const goNext = () => {
+    const validation = validateWizardBasics({ name, birthDate, gender, weight });
+    if (!validation.ok) {
+      setError(validation.error);
+      return;
+    }
     setError(null);
-    if (!name.trim()) {
-      setError("이름을 입력해 주세요.");
-      return;
-    }
-    if (!gender) {
-      setError("성별 및 중성화 여부를 선택해 주세요.");
-      return;
-    }
-    if (!birthDate.trim()) {
-      setError("생년월일을 입력해 주세요.");
-      return;
-    }
-    if (!weight.trim()) {
-      setError("현재 체중을 입력해 주세요.");
-      return;
-    }
-    if (parseWeightKg(weight) == null) {
-      setError("현재 체중(kg)을 올바르게 입력해 주세요.");
-      return;
-    }
+    patchWizardState({ step1: { name, birthDate, gender, weight, breed } });
     router.push("/step2");
   };
 

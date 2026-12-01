@@ -1,40 +1,34 @@
-import { registerShortUrl } from "@/lib/urlShortenerStore";
+import { SITE_URL } from "@/lib/seo";
+import { normalizeShareResultPayload } from "@/lib/shareResultPayload";
 
-const HTTP_URL_RE = /^https?:\/\//i;
-
-function defaultBaseOrigin(): string {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
-  const vercel = process.env.VERCEL_URL?.trim();
-  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "")}`;
-  return "http://localhost:3000";
+function isLocalShareHost(host: string): boolean {
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }
 
-/**
- * Creates a random 6-character id, maps it to `originalUrl`, and returns
- * the public short link: `{baseOrigin}/r/{id}`.
- *
- * Call from the server only (uses file storage and env).
- */
-export async function generateShortUrl(
-  originalUrl: string,
-  baseOrigin?: string,
-): Promise<string> {
-  const trimmed = originalUrl.trim();
-  if (!HTTP_URL_RE.test(trimmed)) {
-    throw new Error("originalUrl must be an absolute http(s) URL");
-  }
-  let parsed: URL;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    throw new Error("invalid URL");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("only http and https URLs are allowed");
-  }
+export function shareLinkOrigin(requestUrl: string): string {
+  if (process.env.NODE_ENV === "production") return SITE_URL;
+  const request = new URL(requestUrl);
+  return isLocalShareHost(request.hostname) ? request.origin : SITE_URL;
+}
 
-  const id = await registerShortUrl(parsed.toString());
-  const origin = (baseOrigin ?? defaultBaseOrigin()).replace(/\/$/, "");
-  return new URL(`/r/${encodeURIComponent(id)}`, `${origin}/`).toString();
+/** Read old links as result data; their original address is never a redirect target. */
+export function legacySharePayload(url: string, base?: string): string | null {
+  try {
+    const parsed = new URL(url, base);
+    const isHttp = parsed.protocol === "http:" || parsed.protocol === "https:";
+    const isPublicSite =
+      isHttp &&
+      !parsed.port &&
+      (parsed.hostname === "meowdiet.com" || parsed.hostname === "www.meowdiet.com");
+    const isLocal =
+      process.env.NODE_ENV !== "production" &&
+      isLocalShareHost(parsed.hostname) &&
+      isHttp;
+    if ((!isPublicSite && !isLocal) || parsed.username || parsed.password) return null;
+    if (parsed.pathname !== "/result" && parsed.pathname !== "/result/") return null;
+    const encoded = parsed.searchParams.get("s");
+    return encoded ? normalizeShareResultPayload(encoded) : null;
+  } catch {
+    return null;
+  }
 }
