@@ -3,7 +3,7 @@ import { safeString } from "@/lib/feedSafeValues";
 
 /**
  * 한글·영문 중 한쪽만 등록된 브랜드·제품명·처방 라인도 양방향 검색되도록 별칭 그룹.
- * 그룹 내 임의 항목이 입력에 부분 일치하면 같은 그룹 전체를 검색 토큰에 포함.
+ * 짧은 영문 처방 코드는 독립된 표기로 등장할 때만 별칭을 확장.
  */
 const SEARCH_ALIAS_GROUPS: readonly (readonly string[])[] = [
   // 브랜드
@@ -38,6 +38,8 @@ const SEARCH_ALIAS_GROUPS: readonly (readonly string[])[] = [
   ["세라피드", "serenity"],
   ["블랙우드", "blackwood"],
   ["보레알", "boreal"],
+  ["닥터클라우더", "dr clauder", "dr clauder's"],
+  ["쉐리", "cherie", "chérie"],
   ["브릿", "brit", "brit care"],
   ["플래티넘", "platinum"],
   ["정글키친", "jungle kitchen", "junglekitchen"],
@@ -63,7 +65,9 @@ const SEARCH_ALIAS_GROUPS: readonly (readonly string[])[] = [
   ["프로플랜", "pro plan", "proplan"],
   ["사이언스 다이어트", "science diet"],
   ["프리스크립션 다이어트", "prescription diet"],
-  ["인도어", "indoor"],
+  ["인도어", "indoor", "실내묘", "실내 고양이"],
+  ["오쥬", "aujou", "au jou"],
+  ["무스", "mousse"],
   ["키튼", "kitten"],
   ["성묘", "어덜트", "adult"],
   ["시니어", "노령", "senior"],
@@ -116,11 +120,14 @@ export function collectBilingualAliasTerms(text: unknown): string[] {
   if (!raw) return [];
 
   const compact = compactForSearch(raw);
+  const words = raw.split(/\s+/u).map(compactForSearch);
   const found = new Set<string>([raw]);
 
   for (const { group, compacts } of getAliasIndex()) {
-    const hit = compacts.some(
-      (term) => term && (compact.includes(term) || term.includes(compact)),
+    const hit = compacts.some((term) =>
+      /^[a-z]{1,2}$/u.test(term)
+        ? words.includes(term)
+        : compact.includes(term),
     );
     if (hit) {
       for (const term of group) found.add(term);
@@ -137,11 +144,14 @@ export function bilingualNeedleMatchesHaystack(
 ): boolean {
   if (!haystackCompact) return false;
 
-  const needles = collectBilingualAliasTerms(needle)
-    .map(compactForSearch)
-    .filter(Boolean);
+  const compact = compactForSearch(needle);
+  if (!compact) return false;
+  if (haystackCompact.includes(compact)) return true;
 
-  return needles.some((n) => haystackCompact.includes(n));
+  return getAliasIndex().some(({ compacts }) =>
+    compacts.includes(compact) &&
+    compacts.some((alias) => alias.length > 2 && haystackCompact.includes(alias)),
+  );
 }
 
 /** brand · name 등 필드에 대한 검색용 별칭 문자열 */

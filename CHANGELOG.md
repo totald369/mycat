@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- 사료 찾기와 급여량 계산기의 사료 선택에서 브랜드와 제품명 일부를 함께 검색할 수 있도록 개선했습니다. 쉐리·닥터클라우더·오쥬의 영문 표기와 인도어·실내묘, 헤어볼 컨트롤 등 판매명 표현을 지원합니다.
 - 사료 요청 19행의 퓨리나 프로플랜 인도어 헤어볼 컨트롤 1.5kg을 기존 카탈로그의 프로플랜 캣 성묘용 실내 고양이 1.5kg과 대조해 동일 상품으로 확인했습니다. [판매 상품](https://smartstore.naver.com/ddooddoopet/products/10798893594), [기존 상세 페이지](https://meowdiet.com/foods/purina-pro-plan-kg-1-5kg-kr1239)
 - 사료 요청 16행의 쉐리 블랙라벨 닭고기와 당근 무스 80g을 습식 성묘용으로 등록했습니다. 열량은 81 kcal/100g이며 등록성분은 국내 판매 제품 기준으로 반영했습니다. [마마캣 상품 상세](https://mamacat.co.kr/product/detail.html?product_no=17690), [Pettric 제품 자료](https://www.pettric.com/en/product/118-chhl-80g-chicken-carrot-mousse)
 - 사료 요청 14·18행의 닥터클라우더 캣 하이 프리미엄 인도어 4kg을 한 상품으로 등록했습니다. 국내 상품 상세의 영양성분표에 표시된 3,622 kcal/kg을 362.2 kcal/100g으로 환산했고, 체중 4kg 기준 하루 권장량 70g을 반영했습니다. [펫프렌즈 상품 상세](https://m.pet-friends.co.kr/product/detail/331046)

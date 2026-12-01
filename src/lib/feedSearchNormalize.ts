@@ -42,7 +42,10 @@ const KEYWORD_RULES: KeywordRule[] = [
   { token: "senior", patterns: ["노령묘", "시니어", "senior"] },
   { token: "adult", patterns: ["성묘", "어덜트", "adult"] },
   { token: "weight", patterns: ["체중관리", "다이어트", "weight", "diet"] },
-  { token: "hairball", patterns: ["헤어볼", "hairball"] },
+  {
+    token: "hairball",
+    patterns: ["헤어볼컨트롤", "hairballcontrol", "헤어볼", "hairball"],
+  },
   { token: "prescription", patterns: ["처방식", "prescription", "medical"] },
   { token: "chicken", patterns: ["닭고기", "치킨", "chicken", "닭"] },
   { token: "tuna", patterns: ["참치", "tuna"] },
@@ -79,34 +82,29 @@ function blobIncludesAny(blob: string, needles: string[]): boolean {
 
 /** 검색어 → 구조화 토큰 + 자유 텍스트 토큰 */
 export function parseSearchQuery(query: unknown): ParsedSearchQuery {
-  const compact = compactForSearch(query);
-  if (!compact) {
-    return { structuredTokens: [], textTokens: [] };
-  }
+  const words = safeString(query)
+    .normalize("NFKC")
+    .replace(
+      /all\s+life\s+stage|새끼\s+고양이|체중\s+관리|헤어볼\s+컨트롤|hairball\s+control/giu,
+      compactForSearch,
+    )
+    .split(/\s+/u);
 
-  const structuredTokens: StructuredSearchToken[] = [];
-  let remaining = compact;
+  const structuredTokens = new Set<StructuredSearchToken>();
+  const textTokens = new Set<string>();
 
-  let progress = true;
-  while (progress && remaining.length > 0) {
-    progress = false;
+  for (const word of words) {
+    let remaining = compactForSearch(word);
     for (const { compact: pattern, token } of SORTED_KEYWORD_PATTERNS) {
-      if (!pattern) continue;
-      const idx = remaining.indexOf(pattern);
-      if (idx >= 0) {
-        structuredTokens.push(token);
-        remaining =
-          remaining.slice(0, idx) + remaining.slice(idx + pattern.length);
-        progress = true;
-        break;
+      if (pattern && remaining.includes(pattern)) {
+        structuredTokens.add(token);
+        remaining = remaining.replaceAll(pattern, "");
       }
     }
+    if (remaining) textTokens.add(remaining);
   }
 
-  const uniqueStructured = [...new Set(structuredTokens)];
-  const textTokens: string[] = remaining.length > 0 ? [remaining] : [];
-
-  return { structuredTokens: uniqueStructured, textTokens };
+  return { structuredTokens: [...structuredTokens], textTokens: [...textTokens] };
 }
 
 function ingredientBlob(item: CatalogItem | null | undefined): string {
