@@ -126,13 +126,32 @@ test("navigation and result calculation reject the same invalid saved inputs and
     check(3);
     saved.step3.chips = [chip];
     saved.step3.snack = null;
-    check(3);
-    saved.step3.snack = "주지 않음";
     writeWizardState(saved);
     assert.equal(validateWizardBeforeResult(undefined, ref).ok, true);
     const valid = computeCaloriesWithWizard(catalog, ref);
     assert.ok(valid.ok);
     assert.equal(valid.totalCalories, 240);
+    const treatLabel = "간식/테스트 간식";
+    const treatChip = { ...chip, text: `${treatLabel}/35g/2회` };
+    const withTreat = [...catalog, {
+      id: "treat", apiId: "treat", label: treatLabel, displayLabel: treatLabel,
+      feedKind: "간식", kcalPer100g: 50,
+    }];
+    saved.step3.chips = [chip, treatChip];
+    saved.step3.snack = "하루 한번";
+    writeWizardState(saved);
+    const mixed = computeCaloriesWithWizard(withTreat, ref);
+    assert.ok(mixed.ok);
+    assert.equal(mixed.foodCalories, 240);
+    assert.equal(mixed.snackCalories, 35);
+    assert.equal(mixed.totalCalories, 275);
+    saved.step3.chips = [treatChip];
+    writeWizardState(saved);
+    check(3);
+    saved.step3.chips = [chip];
+    writeWizardState(saved);
+    const legacy = computeCaloriesWithWizard(catalog, ref);
+    assert.ok(legacy.ok && legacy.snackCalories > 0);
     const unmatched = computeCaloriesWithWizard([], ref);
     assert.ok(!unmatched.ok);
     assert.equal(unmatched.correctionStep, 3);

@@ -1,5 +1,5 @@
 import { compactForSearch } from "@/lib/feedSearchCompact";
-import { safeLower, safeString } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeLower, safeString } from "@/lib/feedSafeValues";
 import type { CatalogItem } from "@/components/wireframe/CatalogSearchModal";
 import { bilingualNeedleMatchesHaystack } from "@/lib/feedSearchBilingual";
 
@@ -9,6 +9,7 @@ export { compactForSearch } from "@/lib/feedSearchCompact";
 export type StructuredSearchToken =
   | "dry"
   | "wet"
+  | "treat"
   | "all_life_stage"
   | "kitten"
   | "adult"
@@ -52,6 +53,7 @@ const KEYWORD_RULES: KeywordRule[] = [
   { token: "salmon", patterns: ["연어", "salmon"] },
   { token: "dry", patterns: ["건식", "dry"] },
   { token: "wet", patterns: ["습식", "wet"] },
+  { token: "treat", patterns: ["간식", "보조식", "treats", "treat"] },
 ];
 
 const SORTED_KEYWORD_PATTERNS = KEYWORD_RULES.flatMap((rule) =>
@@ -140,6 +142,8 @@ export function matchesStructuredToken(
       return feedKind.includes("건") || rawType === "dry";
     case "wet":
       return feedKind.includes("습") || rawType === "wet";
+    case "treat":
+      return isTreatFeed(item);
     case "all_life_stage":
       return lifeStage.includes("all_life");
     case "kitten":

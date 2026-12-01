@@ -28,7 +28,7 @@ import {
   parseNutritionMetrics,
 } from "@/lib/feedNutritionInterpretation";
 import { getFeedSeoBoostContent } from "@/lib/feedSeoBoostStore";
-import { safeNumber, safeString } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeNumber, safeString } from "@/lib/feedSafeValues";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -79,11 +79,12 @@ export default async function FoodDetailPage({ params }: PageProps) {
   }
 
   const { feed } = resolved;
+  const isTreat = isTreatFeed(feed);
   const pagePath = getFeedDetailPath(feed);
   const productName = `${safeString(feed.brand).trim() || "—"} ${safeString(feed.name).trim() || "이름 없음"}`;
   const seoDescription = buildFeedSeoDescription(feed);
-  const recommendedTargets = buildFeedRecommendedTargets(feed);
-  const faqs = buildFeedDetailFaqs(feed);
+  const recommendedTargets = isTreat ? [] : buildFeedRecommendedTargets(feed);
+  const faqs = isTreat ? [] : buildFeedDetailFaqs(feed);
 
   const metrics = parseNutritionMetrics(feed.nutritionAnalysis);
   const protein = metrics.find((m) => m.label === "조단백")?.value ?? null;
@@ -108,7 +109,7 @@ export default async function FoodDetailPage({ params }: PageProps) {
   );
 
   const isWet = feed.rawType === "wet" || feed.feedKind === "습식";
-  const nutritionInterpretations = buildNutritionInterpretations(
+  const nutritionInterpretations = isTreat ? [] : buildNutritionInterpretations(
     feed.nutritionAnalysis,
     isWet,
   );

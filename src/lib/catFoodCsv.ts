@@ -96,6 +96,7 @@ function normalizeFeedKind(type: string): string {
   const t = type.trim().toLowerCase();
   if (t === "dry" || t === "건식") return "건식";
   if (t === "wet" || t === "습식") return "습식";
+  if (t === "treat" || t === "간식") return "간식";
   const trimmed = type.trim();
   return trimmed || "기타";
 }
@@ -184,7 +185,7 @@ export function loadFeedDetailItemsFromCatFoodCsv(): FeedDetailRow[] {
     if (!Number.isFinite(kcalPer100g)) continue;
 
     let servingGrams: number | null = null;
-    if (feedKind === "습식") {
+    if (feedKind === "습식" || feedKind === "간식") {
       if (servingCol >= 0) {
         const sgRaw = (cells[servingCol] ?? "").trim();
         if (sgRaw !== "") {
@@ -192,7 +193,7 @@ export function loadFeedDetailItemsFromCatFoodCsv(): FeedDetailRow[] {
           servingGrams = Number.isFinite(sg) ? sg : null;
         }
       }
-      if (servingGrams == null) {
+      if (servingGrams == null && feedKind === "습식") {
         servingGrams = 85;
       }
     }

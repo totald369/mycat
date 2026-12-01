@@ -13,6 +13,7 @@ import {
   type FeedKindLabel,
   type FoodInput,
 } from "@/lib/calculator";
+import { isTreatFeed } from "@/lib/feedSafeValues";
 import {
   readWizardState,
   type Step1Persist,
@@ -43,7 +44,7 @@ function feedLookupSignature(raw: string): string {
   if (open >= 0 && s.endsWith(")")) {
     s = s.slice(open + 2, -1).trim();
   }
-  s = s.replace(/^습식\/|^건식\//u, "");
+  s = s.replace(/^(습식|건식|간식)\//u, "");
   s = s.replace(/\uC5D1\uC124\uB7F0\uC2A4/gu, "");
   s = s.replace(/\uC564/gu, "");
   s = s.replace(/&/g, "");
@@ -87,6 +88,7 @@ function normalizeFeedKindLabel(raw: string | undefined): FeedKindLabel | null {
   const x = raw.trim().toLowerCase();
   if (x === "건식" || x === "dry") return "건식";
   if (x === "습식" || x === "wet") return "습식";
+  if (isTreatFeed({ feedKind: x })) return "간식";
   if (x === "기타") return "기타";
   return null;
 }
@@ -95,6 +97,7 @@ function feedKindFromNamePart(namePart: string): FeedKindLabel | null {
   const t = namePart.trim();
   if (t.startsWith("습식/")) return "습식";
   if (t.startsWith("건식/")) return "건식";
+  if (t.startsWith("간식/")) return "간식";
   return null;
 }
 
@@ -161,7 +164,6 @@ export function buildFoodsFromWizardChips(
 export type ValidateWizardBeforeResultOptions = {
   /** Step3 화면의 최신 칩(로컬 state). 생략 시 저장소의 step3만 사용 */
   chips?: Step3ChipPersist[];
-  snack?: string | null;
 };
 
 type BasicFields = Pick<Step1Persist, "name" | "birthDate" | "gender" | "weight">;
@@ -215,16 +217,7 @@ function validateWizard(
     };
   }
 
-  const snack =
-    options?.snack !== undefined ? options.snack : w.step3.snack;
-  const snackFrequency = snackFrequencyFromStep3(snack);
-  if (!snackFrequency) {
-    return {
-      ok: false,
-      error: "간식 급여 빈도를 선택해 주세요.",
-      correctionStep: 3,
-    };
-  }
+  const snackFrequency = snackFrequencyFromStep3(w.step3.snack) ?? "none";
 
   const chips = options?.chips ?? w.step3.chips;
   if (chips.length === 0) {
@@ -240,6 +233,14 @@ function validateWizard(
     return {
       ok: false,
       error: `급여 항목을 확인해 주세요. (${invalidChip.text}) 급여량은 0g보다 크게, 하루 횟수는 1회 이상의 정수로 입력해 주세요.`,
+      correctionStep: 3,
+    };
+  }
+
+  if (chips.every((chip) => chip.text.trim().startsWith("간식/"))) {
+    return {
+      ok: false,
+      error: "주식 사료를 한 가지 이상 추가해 주세요.",
       correctionStep: 3,
     };
   }

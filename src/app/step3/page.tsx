@@ -14,7 +14,6 @@ import {
 import { WizardBottomBar } from "@/components/design/WizardBottomBar";
 import { WizardHeader } from "@/components/design/WizardHeader";
 import { WizardPageBackground } from "@/components/design/WizardPageBackground";
-import { WizardSelectedChoiceLayers } from "@/components/design/WizardSelectedChoiceLayers";
 import { WizardProgress } from "@/components/design/WizardProgress";
 import { ValidationToast } from "@/components/design/ValidationToast";
 import { designResource } from "@/components/design/designResourcePaths";
@@ -30,8 +29,6 @@ import {
   wizardShellClass,
 } from "@/components/design/wizardLayoutClasses";
 import {
-  wizardChoiceClass,
-  wizardChoiceSelectedClass,
   wizardInputInRowClass,
   wizardInputRowClass,
 } from "@/components/design/wizardFieldClasses";
@@ -44,6 +41,7 @@ import {
   parseFeedingTimes,
   splitChipFoodLine,
 } from "@/lib/calculator";
+import { isTreatFeed } from "@/lib/feedSafeValues";
 import { prefetchFeedCatalogForResult } from "@/lib/feedCatalogPrefetch";
 import { validateWizardBeforeResult } from "@/lib/wizardCalories";
 import { useRequireWizardStep } from "@/lib/wizardFlow";
@@ -69,7 +67,6 @@ const CALCULATING_OVERLAY_MS = 2800;
 
 type Chip = { id: string; text: string; tone: "purple" | "peach" };
 
-const SNACKS = ["하루 한번", "주2-3회", "주1회 미만", "주지 않음"] as const;
 
 function isWetFeedKind(feedKind: string | undefined): boolean {
   if (!feedKind) return false;
@@ -90,7 +87,6 @@ export default function Step3Page() {
   const [times, setTimes] = useState("1");
   const [chips, setChips] = useState<Chip[]>([]);
   const [editingChipId, setEditingChipId] = useState<string | null>(null);
-  const [snack, setSnack] = useState<string | null>(null);
   const [nextTone, setNextTone] = useState<"purple" | "peach">("purple");
   const [hydrated, setHydrated] = useState(false);
   const [resultError, setResultError] = useState<string | null>(null);
@@ -101,7 +97,6 @@ export default function Step3Page() {
   const overlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const feedPrefetchRef = useRef<Promise<void> | null>(null);
   const feedSectionRef = useRef<HTMLDivElement>(null);
-  const snackSectionRef = useRef<HTMLDivElement>(null);
 
   const ready = useRequireWizardStep(3);
 
@@ -111,7 +106,6 @@ export default function Step3Page() {
     setGrams(s.grams);
     setTimes(s.times);
     setChips(s.chips);
-    setSnack(s.snack);
     setNextTone(s.nextTone);
     setHydrated(true);
   }, []);
@@ -124,11 +118,10 @@ export default function Step3Page() {
         grams,
         times,
         chips,
-        snack,
         nextTone,
       },
     });
-  }, [hydrated, search, grams, times, chips, snack, nextTone]);
+  }, [hydrated, search, grams, times, chips, nextTone]);
 
   const scrollToSection = useCallback((ref: React.RefObject<HTMLElement | null>) => {
     ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -197,7 +190,7 @@ export default function Step3Page() {
 
   const onFeedSelect = useCallback((item: CatalogItem) => {
     setSearch(item.label);
-    if (isWetFeedKind(item.feedKind)) {
+    if (isWetFeedKind(item.feedKind) || isTreatFeed(item)) {
       setTimes("1");
       if (
         item.servingGrams != null &&
@@ -210,12 +203,10 @@ export default function Step3Page() {
 
   const goResult = useCallback(() => {
     setResultError(null);
-    const v = validateWizardBeforeResult({ chips, snack });
+    const v = validateWizardBeforeResult({ chips });
     if (!v.ok) {
       setResultError(v.error);
-      if (v.error.includes("간식")) {
-        scrollToSection(snackSectionRef);
-      } else if (
+      if (
         v.error.includes("급여") ||
         v.error.includes("사료")
       ) {
@@ -229,7 +220,7 @@ export default function Step3Page() {
         grams,
         times,
         chips,
-        snack,
+        snack: null,
         nextTone,
       },
     });
@@ -259,7 +250,6 @@ export default function Step3Page() {
     setShowCalculating(true);
   }, [
     chips,
-    snack,
     search,
     grams,
     times,
@@ -375,7 +365,7 @@ export default function Step3Page() {
               <div ref={feedSectionRef} className="min-w-0 scroll-mt-28">
                 <FieldLabel required>급여 종류 및 횟수</FieldLabel>
                 <p className="mb-2 text-sm leading-[1.4] text-[#888]">
-                  사료를 검색하신 후 급여량과 횟수를 입력하고 추가해주세요.
+                  사료와 간식을 검색한 뒤 1회 급여량과 하루 횟수를 입력해 추가해 주세요.
                 </p>
                 <div className={wizardInputRowClass}>
                   <input
@@ -508,27 +498,7 @@ export default function Step3Page() {
                 )}
               </div>
 
-              <div ref={snackSectionRef} className="scroll-mt-28">
-                <FieldLabel required>간식</FieldLabel>
-                <div className="grid grid-cols-2 gap-1">
-                  {SNACKS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={snack === s}
-                      onClick={() => setSnack(s)}
-                      className={`touch-manipulation ${
-                        snack === s
-                          ? `${wizardChoiceSelectedClass} min-w-0 px-2 py-3 text-sm`
-                          : `${wizardChoiceClass} min-w-0 border-solid px-2 py-3 text-sm`
-                      }`}
-                    >
-                      {snack === s ? <WizardSelectedChoiceLayers /> : null}
-                      <span className="relative z-10">{s}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+
             </div>
           </div>
         </div>

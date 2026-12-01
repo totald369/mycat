@@ -2,7 +2,7 @@ import {
   loadFeedDetailItemsFromCatFoodCsv,
   type FeedDetailItem,
 } from "@/lib/catFoodCsv";
-import { safeLower, safeNumber, safeString } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeLower, safeNumber, safeString } from "@/lib/feedSafeValues";
 import {
   assignUniqueFeedSlugs,
   feedDetailPath,
@@ -294,7 +294,7 @@ export function getRelatedFeedsByBrand(
   const result: RelatedFeedLink[] = [];
 
   for (const candidate of byBrand.get(feed.brand) ?? []) {
-    if (candidate.slug === feed.slug) continue;
+    if (candidate.slug === feed.slug || isTreatFeed(candidate) !== isTreatFeed(feed)) continue;
     result.push(toBasicRelatedLink(candidate));
     if (result.length >= limit) break;
   }
@@ -312,7 +312,7 @@ export function getRelatedFeedsByLifeStage(
   const result: RelatedFeedLink[] = [];
 
   for (const candidate of byLifeStage.get(feed.lifeStage) ?? []) {
-    if (candidate.slug === feed.slug || candidate.brand === feed.brand) continue;
+    if (candidate.slug === feed.slug || candidate.brand === feed.brand || isTreatFeed(candidate) !== isTreatFeed(feed)) continue;
     result.push(toBasicRelatedLink(candidate));
     if (result.length >= limit) break;
   }
@@ -330,6 +330,7 @@ export function getRelatedFeedsByPurpose(
   const result: RelatedFeedLink[] = [];
 
   for (const candidate of all) {
+    if (isTreatFeed(candidate) !== isTreatFeed(feed)) continue;
     if (!feedMatchesPurpose(candidate, feed, purposeKeywords)) continue;
     result.push(toBasicRelatedLink(candidate));
     if (result.length >= limit) break;
@@ -357,7 +358,7 @@ export function getRelatedFeedsBySimilarKcal(
     if (kcal == null) continue;
     if (kcal < minKcal) continue;
     if (kcal > maxKcal) break;
-    if (candidate.slug === feed.slug) continue;
+    if (candidate.slug === feed.slug || isTreatFeed(candidate) !== isTreatFeed(feed)) continue;
     matches.push(candidate);
   }
 

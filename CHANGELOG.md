@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+- 사료 찾기와 급여량 계산기에 간식 분류를 추가하고 이나바 트윈컵 테린 2종을 등록했습니다. 급여정보에서 간식 빈도 선택을 제거했습니다. 제품별 1회 급여량과 하루 횟수로 간식 열량을 계산해 별도로 표시하며, 계산에는 주식이 한 가지 이상 필요합니다. [참치·닭가슴살](https://inabapetfood.co.kr/shop/item.php?it_id=1638758937), [관자](https://www.inabapetfood.co.kr/shop/item.php?it_id=1638759226)
 - 사료 찾기와 급여량 계산기의 사료 선택에서 브랜드와 제품명 일부를 함께 검색할 수 있도록 개선했습니다. 쉐리·닥터클라우더·오쥬의 영문 표기와 인도어·실내묘, 헤어볼 컨트롤 등 판매명 표현을 지원합니다.
 - 사료 요청 19행의 퓨리나 프로플랜 인도어 헤어볼 컨트롤 1.5kg을 기존 카탈로그의 프로플랜 캣 성묘용 실내 고양이 1.5kg과 대조해 동일 상품으로 확인했습니다. [판매 상품](https://smartstore.naver.com/ddooddoopet/products/10798893594), [기존 상세 페이지](https://meowdiet.com/foods/purina-pro-plan-kg-1-5kg-kr1239)
 - 사료 요청 16행의 쉐리 블랙라벨 닭고기와 당근 무스 80g을 습식 성묘용으로 등록했습니다. 열량은 81 kcal/100g이며 등록성분은 국내 판매 제품 기준으로 반영했습니다. [마마캣 상품 상세](https://mamacat.co.kr/product/detail.html?product_no=17690), [Pettric 제품 자료](https://www.pettric.com/en/product/118-chhl-80g-chicken-carrot-mousse)

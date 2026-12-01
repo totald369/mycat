@@ -10,7 +10,7 @@ import {
   particleEulReul,
   particleIGa,
 } from "@/lib/koreanParticles";
-import { safeLower, safeNumber, safeString } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeLower, safeNumber, safeString } from "@/lib/feedSafeValues";
 import type { FaqItem } from "@/lib/seo";
 
 const MIN_FAQ_COUNT = 3;
@@ -75,6 +75,9 @@ export function buildFeedSeoDescription(feed: FeedDetailItem): string {
   const name = safeString(feed.name).trim() || "이름 없음";
   const productName = `${brand} ${name}`;
   const kcal = safeNumber(feed.kcalPer100g) ?? feed.kcalPer100g;
+  if (isTreatFeed(feed)) {
+    return `${productName}는 100g당 ${kcal}kcal의 고양이 간식입니다. 제품 중량과 등록성분을 확인할 수 있으며, 종합영양식과 함께 급여하는 제품입니다.`;
+  }
   const typeLabel = feedTypeLabel(feed.rawType, feed.feedKind);
   const lifeLabel = lifeStageLabel(feed.lifeStage);
   const mainIngs = extractMainIngredients(feed.ingredients);

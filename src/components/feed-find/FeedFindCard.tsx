@@ -102,6 +102,8 @@ function buildCardBadges(item: CatalogItem) {
     badges.push({ key: "type", label: "건식", tone: "dry" });
   } else if (typeLabel === "습식") {
     badges.push({ key: "type", label: "습식", tone: "wet" });
+  } else if (typeLabel === "간식") {
+    badges.push({ key: "type", label: "간식", tone: "neutral" });
   }
 
   const life = lifeStageShortLabel(item.lifeStage);

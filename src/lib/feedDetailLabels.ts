@@ -9,6 +9,7 @@ import {
 const FEED_TYPE_LABELS: Record<string, string> = {
   dry: "건식",
   wet: "습식",
+  treat: "간식",
   건식: "건식",
   습식: "습식",
 };

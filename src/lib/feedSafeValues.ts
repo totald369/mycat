@@ -94,3 +94,13 @@ export function getFoodDetailPathSegment(
   const id = safeString(item.id).trim();
   return id || null;
 }
+
+export function isTreatFeed(item: {
+  rawType?: unknown;
+  feedKind?: unknown;
+}): boolean {
+  return [item.rawType, item.feedKind].some((value) => {
+    const kind = safeLower(value).trim();
+    return kind === "treat" || kind === "간식";
+  });
+}

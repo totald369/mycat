@@ -23,7 +23,7 @@ export type SnackFrequency =
   | "weekly_2_3"
   | "weekly_less_than_1";
 
-export type FeedKindLabel = "건식" | "습식" | "기타";
+export type FeedKindLabel = "건식" | "습식" | "간식" | "기타";
 
 export type FoodInput = {
   kcalPer100g: number;
@@ -233,7 +233,7 @@ export function foodCaloriesSplitFromFoods(foods: FoodInput[]): {
     const c = caloriesForFoodItem(f);
     if (f.feedKind === "습식") {
       wetFoodCalories += c;
-    } else {
+    } else if (f.feedKind !== "간식") {
       dryFoodCalories += c;
     }
   }
@@ -266,6 +266,10 @@ export function calculateCatCalories(
   if (foods.length === 0) {
     return { ok: false, error: "급여 사료를 한 가지 이상 추가해 주세요." };
   }
+  const mainFoods = foods.filter((food) => food.feedKind !== "간식");
+  if (mainFoods.length === 0) {
+    return { ok: false, error: "주식 사료를 한 가지 이상 추가해 주세요." };
+  }
   if (foods.some(({ kcalPer100g, amountG, timesPerDay }) =>
     !Number.isFinite(kcalPer100g) || kcalPer100g <= 0 ||
     !Number.isFinite(amountG) || amountG <= 0 ||
@@ -286,11 +290,13 @@ export function calculateCatCalories(
     return { ok: false, error: "권장 칼로리를 계산할 수 없습니다." };
   }
 
-  const foodCalories = foodCaloriesFromFoods(foods);
+  const foodCalories = foodCaloriesFromFoods(mainFoods);
   const { dryFoodCalories, wetFoodCalories } =
     foodCaloriesSplitFromFoods(foods);
-  const snackPct = snackPercentOfRecommended(input.snackFrequency);
-  const snackCalories = recommendedCalories * (snackPct / 100);
+  const treats = foods.filter((food) => food.feedKind === "간식");
+  const snackCalories = treats.length > 0
+    ? foodCaloriesFromFoods(treats)
+    : recommendedCalories * (snackPercentOfRecommended(input.snackFrequency) / 100);
   const totalCalories = foodCalories + snackCalories;
   const diffPercent =
     ((totalCalories - recommendedCalories) / recommendedCalories) * 100;

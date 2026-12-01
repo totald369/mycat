@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CatalogItem } from "../src/components/wireframe/CatalogSearchModal";
 import { filterCatalogByQuery } from "../src/lib/feedSearchUtils";
+import { filterCatalogByChip } from "../src/lib/feedFindFilters";
+import { loadFeedCatalogFromCatFoodCsv } from "../src/lib/catFoodCsv";
+import { buildFoodsFromWizardChips } from "../src/lib/wizardCalories";
 
 const catalog: CatalogItem[] = [
   { id: "cherie", brand: "쉐리", label: "블랙라벨 닭고기와 당근 무스 80g", rawType: "wet" },
@@ -31,4 +34,24 @@ test("structured filters work with spaced and joined search terms", () => {
   assert.deepEqual(ids("건식 쉐리"), []);
   assert.deepEqual(ids("습식전연령 보레알 치킨"), ["boreal"]);
   assert.deepEqual(ids("all life stage 보레알"), ["boreal"]);
+});
+
+test("registered treats are searchable and resolve to a separate calculator feeding type", () => {
+  const items = loadFeedCatalogFromCatFoodCsv();
+  const treats = filterCatalogByQuery(items, "이나바 간식");
+  assert.deepEqual(treats.map(({ id }) => id), ["csv-INABA-IMC-221", "csv-INABA-IMC-222"]);
+  for (const treat of treats) {
+    assert.equal(treat.feedKind, "간식");
+    assert.equal(treat.servingGrams, 35);
+    assert.equal(typeof treat.kcalPer100g, "number");
+    assert.ok(treat.kcalPer100g);
+    assert.equal(Math.round(treat.kcalPer100g * 35 / 100), 17);
+    assert.equal(filterCatalogByChip([treat], "간식").length, 1);
+    assert.equal(filterCatalogByChip([treat], "습식").length, 0);
+    assert.equal(filterCatalogByChip([treat], "건식").length, 0);
+    assert.deepEqual(buildFoodsFromWizardChips([`${treat.label}/35g/1회`], items), {
+      foods: [{ kcalPer100g: treat.kcalPer100g, amountG: 35, timesPerDay: 1, feedKind: "간식" }],
+      unmatched: [],
+    });
+  }
 });

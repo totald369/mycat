@@ -1,10 +1,11 @@
 import type { CatalogItem } from "@/components/wireframe/CatalogSearchModal";
-import { safeLower } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeLower } from "@/lib/feedSafeValues";
 
 export const FEED_FIND_CHIPS = [
   "전체",
   "건식",
   "습식",
+  "간식",
   "전연령",
   "키튼",
   "성묘",
@@ -42,6 +43,8 @@ export function matchesFeedFindChip(
       return feedKind.includes("건") || rawType === "dry";
     case "습식":
       return feedKind.includes("습") || rawType === "wet";
+    case "간식":
+      return isTreatFeed(item);
     case "전연령":
       return lifeStage.includes("all_life");
     case "키튼":

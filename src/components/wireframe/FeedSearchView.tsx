@@ -11,6 +11,8 @@ import {
 import { FEED_REQUEST_HREF } from "@/constants/feedRequest";
 import { IMAGE_ALT } from "@/constants/imageAlt";
 import { IconBack, IconSearch } from "@/components/wireframe/icons";
+import { filterCatalogByChip } from "@/lib/feedFindFilters";
+import { isTreatFeed } from "@/lib/feedSafeValues";
 import {
   compactForSearch,
   FEED_MODAL_PLACEHOLDER,
@@ -20,9 +22,8 @@ import type { CatalogItem } from "@/components/wireframe/CatalogSearchModal";
 
 export type FeedSearchLayout = "modal" | "page";
 
-type FeedKindChip = "전체" | "습식" | "건식";
-
-const FEED_CHIPS: FeedKindChip[] = ["전체", "습식", "건식"];
+const FEED_CHIPS = ["전체", "건식", "습식", "간식"] as const;
+type FeedKindChip = (typeof FEED_CHIPS)[number];
 
 const FEED_FETCH_URL = "/api/feeds";
 const FEED_LOAD_ERROR = "급여(사료) 목록을 불러오지 못했습니다.";
@@ -41,16 +42,6 @@ const FEED_EMPTY_DB_HINT = (
     를 실행해 주세요.
   </>
 );
-
-function matchesFeedChip(row: CatalogItem, chip: FeedKindChip): boolean {
-  if (chip === "전체") return true;
-  const raw = row.feedKind?.trim() ?? "";
-  if (!raw) return false;
-  const lower = raw.toLowerCase();
-  if (chip === "습식") return lower.includes("습") || lower.includes("wet");
-  if (chip === "건식") return lower.includes("건") || lower.includes("dry");
-  return true;
-}
 
 function feedKindSubtitle(row: CatalogItem): string {
   const k = row.feedKind?.trim();
@@ -186,8 +177,9 @@ function FeedSearchBody({
   showCatalogListByDefault?: boolean;
 }) {
   const hasActiveNeedle = compactForSearch(activeQuery).length > 0;
+  const canBrowse = showCatalogListByDefault || chipFilter === "간식";
   const showHintEmptyNeedle =
-    !showCatalogListByDefault &&
+    !canBrowse &&
     searched &&
     !hasActiveNeedle &&
     !loading &&
@@ -205,9 +197,7 @@ function FeedSearchBody({
     !loading &&
     !loadError &&
     results.length > 0 &&
-    (showCatalogListByDefault
-      ? !searched || hasActiveNeedle
-      : searched && hasActiveNeedle);
+    (canBrowse || (searched && hasActiveNeedle));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
@@ -226,13 +216,14 @@ function FeedSearchBody({
 
         {!loading && !loadError && catalog.length > 0 ? (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex shrink-0 gap-1 px-4 pb-1">
+            <div className="flex shrink-0 flex-wrap gap-1 px-4 pb-1">
               {FEED_CHIPS.map((c) => {
                 const sel = chipFilter === c;
                 return (
                   <button
                     key={c}
                     type="button"
+                    aria-pressed={sel}
                     onClick={() => onChipFilterChange(c)}
                     className={
                       sel
@@ -249,7 +240,7 @@ function FeedSearchBody({
             <div
               className={`flex min-h-0 flex-1 flex-col ${showResultList ? "mt-4" : ""}`}
             >
-              {!searched && !showCatalogListByDefault ? (
+              {!searched && !canBrowse ? (
                 <div className="flex min-h-0 flex-1 flex-col items-center justify-center pb-6">
                   <FeedSearchIdleBlock feedRequestHref={feedRequestHref} />
                 </div>
@@ -300,6 +291,9 @@ function FeedSearchBody({
                         {feedKindSubtitle(row) ? (
                           <span className="text-sm font-normal tracking-[0.1px] text-[#555]">
                             {feedKindSubtitle(row)}
+                            {isTreatFeed(row) && row.kcalPer100g != null
+                              ? ` · 100g당 ${row.kcalPer100g}kcal`
+                              : ""}
                           </span>
                         ) : null}
                       </button>
@@ -309,6 +303,8 @@ function FeedSearchBody({
                     </Fragment>
                   ))}
                 </div>
+              ) : chipFilter === "간식" && !hasActiveNeedle ? (
+                <p className="px-4 py-4 text-sm text-[#666]">등록된 간식이 없어요.</p>
               ) : null}
             </div>
           </div>
@@ -401,16 +397,16 @@ export function FeedSearchView({
   }, [draft]);
 
   const textMatches = useMemo(() => {
-    if (showCatalogListByDefault && (!searched || !compactForSearch(activeQuery))) {
+    if ((showCatalogListByDefault || chipFilter === "간식") && !compactForSearch(activeQuery)) {
       return catalog;
     }
     if (!searched) return [];
     if (!compactForSearch(activeQuery)) return [];
     return filterCatalogByQuery(catalog, activeQuery);
-  }, [showCatalogListByDefault, searched, activeQuery, catalog]);
+  }, [showCatalogListByDefault, searched, activeQuery, catalog, chipFilter]);
 
   const results = useMemo(
-    () => textMatches.filter((row) => matchesFeedChip(row, chipFilter)),
+    () => filterCatalogByChip(textMatches, chipFilter),
     [textMatches, chipFilter],
   );
 

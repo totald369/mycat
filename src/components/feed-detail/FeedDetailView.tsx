@@ -12,7 +12,7 @@ import {
   feedTypeLabel,
   lifeStageLabel,
 } from "@/lib/feedDetailLabels";
-import { safeNumber, safeString } from "@/lib/feedSafeValues";
+import { isTreatFeed, safeNumber, safeString } from "@/lib/feedSafeValues";
 import type { NutritionInterpretation } from "@/lib/feedNutritionInterpretation";
 import type { FaqItem } from "@/lib/seo";
 import type { FeedSeoBoostContentData } from "@/lib/feedSeoBoostTypes";
@@ -120,7 +120,7 @@ function ServingGuideValue({
   const guideG = safeNumber(feed.servingGuideGrams);
   const weightKg = safeNumber(feed.servingGuideWeightKg) ?? 4;
 
-  if (isWet && servingG != null) {
+  if ((isWet || isTreatFeed(feed)) && servingG != null) {
     const display = Number.isInteger(servingG)
       ? String(servingG)
       : String(Math.round(servingG * 10) / 10);
@@ -240,6 +240,7 @@ export function FeedDetailView({
   const categoryLabel = feedCategoryLabel(feed.category);
   const pagePath = getFeedDetailPath(feed);
   const isWet = feed.feedKind === "습식" || feed.rawType === "wet";
+  const isTreat = isTreatFeed(feed);
 
   const badgeLabels = [typeLabel, lifeLabel, categoryLabel].filter(
     (label) => label && label !== "—",
@@ -249,7 +250,7 @@ export function FeedDetailView({
   const hasIngredients = Boolean(safeString(feed.ingredients).trim());
   const hasNutritionContent = hasNutritionAnalysis || hasIngredients;
 
-  const servingCardLabel = isWet ? "1팩·1캔 기준" : "기준 급여량";
+  const servingCardLabel = isTreat ? "1개 중량" : isWet ? "1팩·1캔 기준" : "기준 급여량";
 
   return (
     <main className="relative z-10 mx-auto min-h-[100dvh] w-full max-w-[min(100%,375px)] bg-white">
@@ -313,18 +314,24 @@ export function FeedDetailView({
           </div>
         </section>
 
-        <div className="flex flex-col gap-1">
-          <p className="text-center text-xs leading-[22.75px] text-[#555]">
-            100g당 칼로리 기준으로 급여량이 계산됩니다
+        {isTreat ? (
+          <p className="text-sm leading-6 text-[#555]">
+            종합영양식과 함께 급여하는 간식입니다.
           </p>
-          <Link
-            href="/step1"
-            prefetch={false}
-            className="flex h-12 items-center justify-center rounded-xl bg-[#f8620c] text-sm font-semibold leading-5 text-white"
-          >
-            이 사료로 급여량 계산하기
-          </Link>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <p className="text-center text-xs leading-[22.75px] text-[#555]">
+              100g당 칼로리 기준으로 급여량이 계산됩니다
+            </p>
+            <Link
+              href="/step1"
+              prefetch={false}
+              className="flex h-12 items-center justify-center rounded-xl bg-[#f8620c] text-sm font-semibold leading-5 text-white"
+            >
+              이 사료로 급여량 계산하기
+            </Link>
+          </div>
+        )}
 
         <section className="flex flex-col gap-3 pt-2" aria-labelledby="feed-nutrition-heading">
           <SectionHeading id="feed-nutrition-heading">성분 정보</SectionHeading>
