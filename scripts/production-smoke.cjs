@@ -102,7 +102,7 @@ async function checkSharing(browser, page) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.MEOWDIET_BROWSER_CHANNEL });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(20_000);
