@@ -10,7 +10,10 @@ permissions:
 
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.client_payload.environment == 'production' &&
+       github.event.client_payload.project.name == 'mycat')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
