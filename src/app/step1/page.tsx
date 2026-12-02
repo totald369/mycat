@@ -58,7 +58,6 @@ export default function Step1Page() {
   const [ageMode, setAgeMode] = useState<AgeInputMode>("years");
   const [ageYears, setAgeYears] = useState("");
   const [ageMonths, setAgeMonths] = useState("");
-  const [weightUnknown, setWeightUnknown] = useState(false);
   const [gender, setGender] = useState<string | null>(null);
   const [weight, setWeight] = useState("");
   const [breed, setBreed] = useState("");
@@ -116,7 +115,7 @@ export default function Step1Page() {
 
   const goNext = () => {
     const step1 = { name, birthDate, ageMode, ageYears, ageMonths, gender, weight, breed };
-    const validation = validateWizardBasics({ ...step1, weight: weightUnknown ? "" : weight });
+    const validation = validateWizardBasics(step1);
     if (!validation.ok) {
       setError(validation.error);
       return;
@@ -168,7 +167,11 @@ export default function Step1Page() {
               <fieldset className="flex min-w-0 flex-col gap-2">
                 <legend className="mb-2 text-sm font-medium leading-5 text-[#111]">나이</legend>
                 <p className="text-xs leading-[18px] text-[#555]">정확한 생일을 몰라도 괜찮아요.</p>
-                <div className="grid grid-cols-3" role="group" aria-label="나이 입력 방식">
+                <div
+                  className="grid grid-cols-3 gap-[var(--md-space-4)]"
+                  role="group"
+                  aria-label="나이 입력 방식"
+                >
                   {(Object.keys(AGE_MODES) as AgeInputMode[]).map((mode) => (
                     <button
                       key={mode}
@@ -264,39 +267,19 @@ export default function Step1Page() {
 
               <div>
                 <FieldLabel required>현재 체중</FieldLabel>
-                <div className="flex items-center gap-4">
-                  <div className="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-xl bg-[#f5f1ed] px-4 focus-within:ring-2 focus-within:ring-[#f8620c]/35">
-                    <input
-                      ref={weightInputRef}
-                      type="text"
-                      value={weight}
-                      onChange={(e) => {
-                        setWeight(e.target.value);
-                        setWeightUnknown(false);
-                      }}
-                      placeholder="0.0"
-                      aria-label="현재 체중"
-                      aria-describedby={weightUnknown ? "step1-weight-hint" : undefined}
-                      inputMode="decimal"
-                      className={wizardInputInRowClass}
-                    />
-                    <span className="shrink-0 text-base font-bold text-[#111]">Kg</span>
-                  </div>
-                  <label className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-[#111]">
-                    <input
-                      type="checkbox"
-                      checked={weightUnknown}
-                      onChange={(e) => setWeightUnknown(e.target.checked)}
-                      className="wf-step1-weight-check size-5 shrink-0 appearance-none rounded border border-[#dedee0] bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f4425]"
-                    />
-                    정확히 모름
-                  </label>
+                <div className="flex h-14 min-w-0 items-center gap-2 rounded-xl bg-[#f5f1ed] px-4 focus-within:ring-2 focus-within:ring-[#f8620c]/35">
+                  <input
+                    ref={weightInputRef}
+                    type="text"
+                    value={weight}
+                    onChange={(e) => setWeight(e.target.value)}
+                    placeholder="0.0"
+                    aria-label="현재 체중"
+                    inputMode="decimal"
+                    className={wizardInputInRowClass}
+                  />
+                  <span className="shrink-0 text-base font-bold text-[#111]">Kg</span>
                 </div>
-                {weightUnknown ? (
-                  <p id="step1-weight-hint" className="mt-2 text-xs leading-[18px] text-[#555]">
-                    급여량을 계산하려면 체중이 필요해요. 고양이를 안고 잰 체중에서 보호자 체중을 빼 보세요.
-                  </p>
-                ) : null}
               </div>
 
               <div className="min-w-0">

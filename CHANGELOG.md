@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- 급여량 계산기 Step 1의 나이 선택 버튼 사이에 디자인 시스템의 `space/4`(4px)를 적용했습니다. 현재 체중의 ‘정확히 모름’ 체크박스를 제거하고 입력란을 폼 너비 전체로 확장했습니다. 체중은 필수 입력입니다. [간격 가이드](https://www.figma.com/design/tTyKbAM4U4Nq3ozLIN2w2a?node-id=19-120)
+
 - 급여량 계산기 Step 1에 만 나이, 개월 수, 태어난 날 입력을 추가했습니다. 입력 방식을 바꿔도 각 값이 유지되며, 기존 생년월일 기록도 사용할 수 있습니다. 체중을 정확히 모를 때는 측정 방법을 안내합니다. 운영 스모크 테스트에서 나이 입력 전환과 생년월일 입력 후 다음 단계 이동을 확인합니다. [Step 1 시안](https://www.figma.com/design/tTyKbAM4U4Nq3ozLIN2w2a?node-id=9-518)
 - 사료 CSV의 중복 ID, 동일 브랜드·제품명·규격 중복, 열량 환산과 출처 유형 일치를 검사합니다. 신규 공개 상품이나 기존 상품의 이름·종류·열량·중량·원재료·등록성분을 변경할 때는 `prisma/cat_food_sources.json`에 정확한 제품 페이지, `type`, 원래 열량 `energy`와 단위 `unit`을 기록한 뒤 `npm run catalog:slugs`를 실행합니다. 단위는 `kcal/100g`, `kcal/kg`, `kcal/package`이며, 개당 열량에는 `packageGrams`가 필요합니다. URL 등록 없이 변경분만 검사하려면 `npm run catalog:validate -- --base=HEAD`를 실행합니다. 확인 가능한 최근 등록 14종에 출처를 기록했습니다.
 

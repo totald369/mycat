@@ -3,6 +3,7 @@
 :root {
   --background: #ffffff;
   --foreground: #000000;
+  --md-space-4: 4px;
 }
 
 @theme inline {
@@ -51,9 +52,6 @@ body {
   padding-inline: 24px;
 }
 
-.wf-step1-weight-check:checked {
-  background: #6f4425 url("/design-resource/icon/step1-weight-check.svg") no-repeat center;
-}
 .wf-birth-date-field::-webkit-clear-button,
 .wf-birth-date-field::-webkit-inner-spin-button {
   display: none;
