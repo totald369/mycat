@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02
+
+- 사료 CSV의 중복 ID, 동일 브랜드·제품명·규격 중복, 열량 환산과 출처 유형 일치를 검사합니다. 신규 공개 상품이나 기존 상품의 이름·종류·열량·중량·원재료·등록성분을 변경할 때는 `prisma/cat_food_sources.json`에 정확한 제품 페이지, `type`, 원래 열량 `energy`와 단위 `unit`을 기록한 뒤 `npm run catalog:slugs`를 실행합니다. 단위는 `kcal/100g`, `kcal/kg`, `kcal/package`이며, 개당 열량에는 `packageGrams`가 필요합니다. URL 등록 없이 변경분만 검사하려면 `npm run catalog:validate -- --base=HEAD`를 실행합니다. 확인 가능한 최근 등록 14종에 출처를 기록했습니다.
+
 ## 2026-12-01
 
 - 사료 찾기와 급여량 계산기에 간식 분류를 추가하고 이나바 트윈컵 테린 2종을 등록했습니다. 급여정보에서 간식 빈도 선택을 제거했습니다. 제품별 1회 급여량과 하루 횟수로 간식 열량을 계산해 별도로 표시하며, 계산에는 주식이 한 가지 이상 필요합니다. [참치·닭가슴살](https://inabapetfood.co.kr/shop/item.php?it_id=1638758937), [관자](https://www.inabapetfood.co.kr/shop/item.php?it_id=1638759226)

@@ -1,0 +1,88 @@
+{
+  "RAWZ-AUJOU-TUNA-MACKEREL": {
+    "url": "https://rawznaturalpetfood.com/product/aujou-tuna-mackerel-recipe/",
+    "type": "wet",
+    "energy": 818,
+    "unit": "kcal/kg"
+  },
+  "RAWZ-AUJOU-CHICKEN-PUMPKIN": {
+    "url": "https://rawznaturalpetfood.com/product/aujou-chicken-pumpkin-recipe/",
+    "type": "wet",
+    "energy": 852,
+    "unit": "kcal/kg"
+  },
+  "RAWZ-AUJOU-CHICKEN-DUCK": {
+    "url": "https://rawznaturalpetfood.com/wp-content/uploads/2025/06/RAWZ073a-Aujou-Shredded-Cat-Food-Infographic-1.pdf",
+    "type": "wet",
+    "energy": 869,
+    "unit": "kcal/kg"
+  },
+  "RAWZ-AUJOU-CHICKEN-LIVER": {
+    "url": "https://www.maddiespet.com/14409-rawz-aujou-cat-chicken-breast-n-chicken-liver-8-2-46oz",
+    "type": "wet",
+    "energy": 867,
+    "unit": "kcal/kg"
+  },
+  "BOREAL-79-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/79",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "BOREAL-31-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/31",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "BOREAL-29-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/29",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "BOREAL-81-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/81",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "BOREAL-25-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/25",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "BOREAL-49-80G": {
+    "url": "https://borealpetfood.com/Cats/Product/49",
+    "type": "wet",
+    "energy": 105,
+    "unit": "kcal/100g"
+  },
+  "DC-21410400": {
+    "url": "https://m.pet-friends.co.kr/product/detail/331046",
+    "type": "dry",
+    "energy": 3622,
+    "unit": "kcal/kg"
+  },
+  "CHERIE-KR-17690": {
+    "url": "https://www.mongseng.io/food/feed/affb3c7b4d9af35454a9f4efcb0c4859",
+    "type": "wet",
+    "energy": 810,
+    "unit": "kcal/kg"
+  },
+  "INABA-IMC-221": {
+    "url": "https://www.inabapetfood.co.kr/shop/item.php?it_id=1638758937",
+    "type": "treat",
+    "energy": 17,
+    "unit": "kcal/package",
+    "packageGrams": 35
+  },
+  "INABA-IMC-222": {
+    "url": "https://www.inabapetfood.co.kr/shop/item.php?it_id=1638759226",
+    "type": "treat",
+    "energy": 17,
+    "unit": "kcal/package",
+    "packageGrams": 35
+  }
+}
