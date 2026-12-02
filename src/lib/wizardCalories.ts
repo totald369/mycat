@@ -7,6 +7,7 @@ import {
   parseWeightKg,
   snackFrequencyFromStep3,
   validateBirthDate,
+  validateAgeMonths,
   type CalculatorError,
   type CalculatorInput,
   type CalculatorSuccess,
@@ -166,8 +167,10 @@ export type ValidateWizardBeforeResultOptions = {
   chips?: Step3ChipPersist[];
 };
 
-type BasicFields = Pick<Step1Persist, "name" | "birthDate" | "gender" | "weight">;
-type BasicInput = Pick<CalculatorInput, "birthDate" | "genderOption" | "weightKg">;
+type BasicFields = Pick<Step1Persist,
+  "name" | "birthDate" | "ageMode" | "ageYears" | "ageMonths" | "gender" | "weight"
+>;
+type BasicInput = Pick<CalculatorInput, "birthDate" | "ageMonths" | "genderOption" | "weightKg">;
 
 export function validateWizardBasics(
   fields: BasicFields,
@@ -180,13 +183,26 @@ export function validateWizardBasics(
   if (!genderOption) {
     return { ok: false, error: "성별 및 중성화 여부를 선택해 주세요." };
   }
-  const date = validateBirthDate(fields.birthDate, refDate);
-  if (!date.ok) return date;
+  let ageInput: Pick<BasicInput, "birthDate" | "ageMonths"> = { birthDate: fields.birthDate.trim() };
+  if (fields.ageMode === "years" || fields.ageMode === "months") {
+    const inYears = fields.ageMode === "years";
+    const raw = (inYears ? fields.ageYears : fields.ageMonths)?.trim() ?? "";
+    const amount = /^\d+$/u.test(raw) ? Number(raw) : NaN;
+    if (inYears && (!Number.isSafeInteger(amount) || amount < 1 || amount > 40)) {
+      return { ok: false, error: "만 나이를 1~40살 사이의 정수로 입력해 주세요. 1살 미만은 개월 수를 선택해 주세요." };
+    }
+    const age = validateAgeMonths(inYears ? amount * 12 : amount);
+    if (!age.ok) return age;
+    ageInput = { birthDate: "", ageMonths: age.ageMonths };
+  } else {
+    const date = validateBirthDate(fields.birthDate, refDate);
+    if (!date.ok) return date;
+  }
   const weightKg = parseWeightKg(fields.weight);
   if (weightKg == null) {
     return { ok: false, error: "현재 체중(kg)을 올바르게 입력해 주세요." };
   }
-  return { ok: true, input: { birthDate: fields.birthDate.trim(), genderOption, weightKg } };
+  return { ok: true, input: { ...ageInput, genderOption, weightKg } };
 }
 
 type WizardValidationError = CalculatorError & { correctionStep: 1 | 2 | 3 };

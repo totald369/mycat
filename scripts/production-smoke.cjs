@@ -42,7 +42,20 @@ async function checkResult(page) {
 async function checkCalculator(page) {
   await page.goto(`${origin}/step1`);
   await page.getByPlaceholder("예: 페퍼").fill("운영 테스트 고양이");
-  await page.locator('input[type="date"]').fill("2024-05-14");
+  const years = page.getByRole("textbox", { name: "만 나이", exact: true });
+  const months = page.getByRole("textbox", { name: "개월 수", exact: true });
+  await years.fill("2");
+  await button(page, "개월 수로").click();
+  await months.fill("24");
+  await button(page, "태어난 날로").click();
+  const date = page.getByLabel("생년월일 선택", { exact: true });
+  await date.fill("2024-05-14");
+  await button(page, "나이로").click();
+  assert.equal(await years.inputValue(), "2");
+  await button(page, "개월 수로").click();
+  assert.equal(await months.inputValue(), "24");
+  await button(page, "태어난 날로").click();
+  assert.equal(await date.inputValue(), "2024-05-14");
   await button(page, "남(중성화)").click();
   await page.getByPlaceholder("0.0").fill("4");
   await nextStep(page, "text-button-2", "/step2");

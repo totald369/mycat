@@ -44,6 +44,23 @@ test("birth dates must be real calendar dates within the date picker's range", (
   assert.equal(validateBirthDate("2024-02-29", ref).ok, true);
 });
 
+test("all Step 1 age methods feed the same age to the calculator", () => {
+  const fields = { name: "테스트", gender: "여(중성화)", weight: "4", birthDate: "2023-12-01" };
+  const expected = calculateCatCalories({ ...base, birthDate: fields.birthDate }, ref);
+  for (const ageMode of ["years", "months", "birthday", undefined] as const) {
+    const validation = validateWizardBasics({ ...fields, ageMode, ageYears: "3", ageMonths: "36" }, ref);
+    assert.ok(validation.ok);
+    assert.deepEqual(calculateCatCalories({ ...base, ...validation.input }, ref), expected);
+  }
+  for (const ageYears of ["", "0", "-1", "1.5", "41"]) {
+    assert.equal(validateWizardBasics({ ...fields, ageMode: "years", ageYears }, ref).ok, false);
+  }
+  for (const ageMonths of ["", "-1", "1.5", "481"]) {
+    assert.equal(validateWizardBasics({ ...fields, ageMode: "months", ageMonths }, ref).ok, false);
+  }
+  assert.ok(validateWizardBasics({ ...fields, ageMode: "months", ageMonths: "0" }, ref).ok);
+});
+
 test("amounts accept full positive decimals and frequency requires a positive integer", () => {
   for (const value of ["", "0", "-1", "4kg", "4.2.3", "4,2.3", "1e2", "Infinity"]) {
     assert.equal(parseWeightKg(value), null, value);

@@ -35,6 +35,8 @@ export type FoodInput = {
 export type CalculatorInput = {
   /** YYYY-MM-DD */
   birthDate: string;
+  /** 생일 대신 입력한 만 나이(개월). 이전 생일 기반 입력과 호환됩니다. */
+  ageMonths?: number;
   genderOption: GenderOption;
   weightKg: number;
   bodyType: BodyType;
@@ -134,6 +136,15 @@ export function validateBirthDate(
 export function ageInCompletedMonths(birthDate: string, ref: Date = new Date()): number {
   const result = validateBirthDate(birthDate, ref);
   return result.ok ? result.ageMonths : NaN;
+}
+
+export function validateAgeMonths(
+  ageMonths: number,
+): { ok: true; ageMonths: number } | CalculatorError {
+  if (!Number.isSafeInteger(ageMonths) || ageMonths < 0 || ageMonths > 480) {
+    return { ok: false, error: "개월 수를 0~480 사이의 정수로 입력해 주세요." };
+  }
+  return { ok: true, ageMonths };
 }
 
 // --- 요인 ---
@@ -259,7 +270,9 @@ export function calculateCatCalories(
     return { ok: false, error: "체중(kg)이 올바르지 않습니다." };
   }
 
-  const age = validateBirthDate(birthDate, refDate);
+  const age = input.ageMonths === undefined
+    ? validateBirthDate(birthDate, refDate)
+    : validateAgeMonths(input.ageMonths);
   if (!age.ok) return age;
   const { ageMonths } = age;
 

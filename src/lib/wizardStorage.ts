@@ -1,8 +1,13 @@
 const STORAGE_KEY = "mycat-wizard-v1";
 
+export type AgeInputMode = "years" | "months" | "birthday";
+
 export type Step1Persist = {
   name: string;
   birthDate: string;
+  ageMode?: AgeInputMode;
+  ageYears?: string;
+  ageMonths?: string;
   gender: string | null;
   weight: string;
   breed: string;
@@ -49,6 +54,11 @@ function sanitizeStep1(
   return {
     name: typeof s.name === "string" ? s.name : "",
     birthDate: typeof s.birthDate === "string" ? s.birthDate : "",
+    ageMode: s.ageMode === "years" || s.ageMode === "months" || s.ageMode === "birthday"
+      ? s.ageMode
+      : undefined,
+    ageYears: typeof s.ageYears === "string" ? s.ageYears : "",
+    ageMonths: typeof s.ageMonths === "string" ? s.ageMonths : "",
     gender:
       s.gender === null || typeof s.gender === "string" ? s.gender : null,
     weight: typeof s.weight === "string" ? s.weight : "",

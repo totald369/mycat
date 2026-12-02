@@ -31,15 +31,28 @@ body {
 /* 생년월일: 보이는 네이티브 date — 투명 오버레이는 PC에서 달력 미표시 이슈가 있어 사용하지 않음 */
 .wf-birth-date-field {
   color-scheme: light;
-  color: #111;
+  color: transparent;
   position: relative;
   -webkit-appearance: none;
   appearance: none;
   padding-right: 52px;
-  background-image: url("/design-resource/icon/Ic_Calendar.svg");
+  background-image: url("/design-resource/icon/step1-calendar.svg");
   background-repeat: no-repeat;
   background-position: right 16px center;
   background-size: 24px 24px;
+}
+.wf-birth-date-field:focus {
+  color: #111;
+}
+
+.wf-step1-form {
+  width: calc(100% + 16px);
+  max-width: 343px;
+  padding-inline: 24px;
+}
+
+.wf-step1-weight-check:checked {
+  background: #6f4425 url("/design-resource/icon/step1-weight-check.svg") no-repeat center;
 }
 .wf-birth-date-field::-webkit-clear-button,
 .wf-birth-date-field::-webkit-inner-spin-button {
