@@ -1,6 +1,7 @@
 "use client";
 
 import { CatalogSearchModal } from "@/components/wireframe/CatalogSearchModal";
+import { bundledBreeds } from "@/lib/breedCatalog";
 
 type Props = {
   open: boolean;
@@ -18,20 +19,9 @@ export function BreedSearchModal(props: Props) {
       titleId="breed-modal-title"
       placeholder="샴, 브리티시 숏헤어..."
       fetchUrl="/api/breeds"
+      fallbackItems={bundledBreeds}
       loadErrorMessage="품종 목록을 불러오지 못했습니다."
-      emptyDbHint={
-        <>
-          품종 DB가 비어 있습니다. 터미널에서{" "}
-          <code className="rounded bg-neutral-100 px-1 text-xs">
-            npm run db:push
-          </code>{" "}
-          후{" "}
-          <code className="rounded bg-neutral-100 px-1 text-xs">
-            npm run db:seed
-          </code>
-          를 실행해 주세요.
-        </>
-      }
+      emptyDbHint="표시할 품종이 없습니다."
     />
   );
 }

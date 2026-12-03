@@ -45,6 +45,7 @@ type Props = {
   emptyDbHint: ReactNode;
   loadErrorMessage: string;
   feedRequestHref?: string;
+  fallbackItems?: CatalogItem[];
 };
 
 export function CatalogSearchModal({
@@ -59,11 +60,12 @@ export function CatalogSearchModal({
   emptyDbHint,
   loadErrorMessage,
   feedRequestHref,
+  fallbackItems,
 }: Props) {
   const [draft, setDraft] = useState("");
   const [searched, setSearched] = useState(false);
   const [activeQuery, setActiveQuery] = useState("");
-  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
+  const [catalog, setCatalog] = useState<CatalogItem[]>(fallbackItems ?? []);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -82,9 +84,11 @@ export function CatalogSearchModal({
 
   useEffect(() => {
     if (!open) return;
-    setLoading(true);
+    const controller = new AbortController();
+    if (fallbackItems) setCatalog(fallbackItems);
+    setLoading(!fallbackItems);
     setLoadError(null);
-    fetch(fetchUrl)
+    fetch(fetchUrl, { signal: controller.signal })
       .then(async (res) => {
         const data = (await res.json()) as {
           items?: CatalogItem[];
@@ -93,14 +97,22 @@ export function CatalogSearchModal({
         if (!res.ok) {
           throw new Error(data.error ?? loadErrorMessage);
         }
-        setCatalog(data.items ?? []);
+        if (!controller.signal.aborted) {
+          const items = Array.isArray(data.items) ? data.items : [];
+          setCatalog(items.length ? items : fallbackItems ?? []);
+        }
       })
       .catch((e: Error) => {
-        setCatalog([]);
-        setLoadError(e.message);
+        if (!controller.signal.aborted && !fallbackItems) {
+          setCatalog([]);
+          setLoadError(e.message);
+        }
       })
-      .finally(() => setLoading(false));
-  }, [open, fetchUrl, loadErrorMessage]);
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [open, fetchUrl, loadErrorMessage, fallbackItems]);
 
   useEffect(() => {
     if (!open) return;
