@@ -84,5 +84,12 @@
     "energy": 17,
     "unit": "kcal/package",
     "packageGrams": 35
+  },
+  "MOLLYS-8809940238397": {
+    "url": "https://store.ohou.se/goods/3545297",
+    "type": "treat",
+    "energy": 25,
+    "unit": "kcal/package",
+    "packageGrams": 20
   }
 }
