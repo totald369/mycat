@@ -91,5 +91,19 @@
     "energy": 25,
     "unit": "kcal/package",
     "packageGrams": 20
+  },
+  "NUTRIPLAN-64655": {
+    "url": "https://www.dongwonmall.com/product/detail.do?productId=003730326",
+    "type": "wet",
+    "energy": 120,
+    "unit": "kcal/package",
+    "packageGrams": 85
+  },
+  "NUTRIPLAN-64656": {
+    "url": "https://www.dongwonmall.com/product/detail.do?productId=004004757",
+    "type": "wet",
+    "energy": 120,
+    "unit": "kcal/package",
+    "packageGrams": 85
   }
 }

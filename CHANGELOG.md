@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17
+
+- 사료 추가 요청 30·31행의 뉴트리플랜 하루영양 주식 어덜트 면역&유리너리와 면역&관절 85g을 성묘용 습식 주식으로 등록했습니다. 두 제품의 1캔당 120kcal를 100g당 141.18kcal로 환산했습니다. [면역&유리너리](https://www.dongwonmall.com/product/detail.do?productId=003730326) · [면역&관절](https://www.dongwonmall.com/product/detail.do?productId=004004757)
+- 32행은 참고 링크가 강아지용 퍼피 사료로 연결되어 고양이용 제품 확인을 보류했습니다.
+
 ## 2026-12-06
 
 - 몰리스 라이킷 리얼 닭가슴살 20g × 50팩을 고양이 간식으로 등록했습니다. 제품 라벨 기준 1팩당 25kcal이며 카탈로그에는 100g당 125kcal로 반영했습니다. [상품 상세 및 제품 라벨](https://store.ohou.se/goods/3545297)
