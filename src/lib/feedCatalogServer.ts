@@ -8,7 +8,9 @@ function feedListLabel(displayLabel: string, nameKo: string | null): string {
   return `${ko} (${displayLabel})`;
 }
 
-async function feedsFromDb(): Promise<CatalogItem[]> {
+type ServerCatalogItem = CatalogItem & { apiId: string; displayLabel: string; kcalPer100g: number | null };
+
+async function feedsFromDb(): Promise<ServerCatalogItem[]> {
   const rows = await prisma.feedProduct.findMany({
     where: { kcalPer100g: { not: null } },
     orderBy: { displayLabel: "asc" },
@@ -53,7 +55,7 @@ async function feedsFromDb(): Promise<CatalogItem[]> {
 }
 
 /** `/api/feeds`와 동일한 카탈로그 — 서버 컴포넌트·API 공용 */
-export async function getFeedCatalogItems(): Promise<CatalogItem[]> {
+export async function getFeedCatalogItems(): Promise<ServerCatalogItem[]> {
   const fromCsv = getAllFeedDetails();
   if (fromCsv.length > 0) {
     return fromCsv;

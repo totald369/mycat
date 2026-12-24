@@ -12,6 +12,8 @@ import { WizardBottomBar } from "@/components/design/WizardBottomBar";
 import { WizardHeader } from "@/components/design/WizardHeader";
 import { FEED_CATALOG_PREFETCH_KEY } from "@/lib/feedCatalogPrefetch";
 import { requestShortShareLink } from "@/lib/requestShortShareLink";
+import type { SavedCat } from "@/lib/myCat";
+import { CatAccountBanner } from "@/components/design/CatAccountBanner";
 import { resolveShareShortId } from "@/lib/shareShortId";
 import {
   decodeShareResultPayload,
@@ -116,7 +118,7 @@ export default function ResultPage() {
   const [shareBusy, setShareBusy] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   const shareInFlightRef = useRef(false);
-
+  const [sharedView, setSharedView] = useState(false);
   const finishCompleteSplash = useCallback(() => {
     try {
       sessionStorage.removeItem(SESSION_SHOW_RESULT_COMPLETE_SPLASH);
@@ -130,6 +132,25 @@ export default function ResultPage() {
     if (typeof window === "undefined") return;
 
     const params = new URLSearchParams(window.location.search);
+    const isSavedResult = params.get("myCat") === "1";
+    setSharedView(params.has("sid") || params.has("s") || isSavedResult);
+    if (isSavedResult) {
+      usedPrefetchRef.current = true;
+      const controller = new AbortController();
+      fetch("/api/my-cat", { cache: "no-store", signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error();
+          const { profile } = await response.json() as { profile: SavedCat | null };
+          if (!profile) throw new Error();
+          if (!controller.signal.aborted) setOutput(profile.result);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setLoadError("저장한 결과를 불러오지 못했어요. 내 고양이에서 다시 확인해 주세요.");
+          }
+        });
+      return () => controller.abort();
+    }
     if (params.has("sid")) {
       // `sid`가 있으면 공유 모드: 실패 시에도 /api/feeds로 넘어가며 무한 로딩이 되지 않게 잠금.
       usedPrefetchRef.current = true;
@@ -250,7 +271,7 @@ export default function ResultPage() {
     if (!success) return;
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.has("s") || params.has("sid")) {
+    if (params.has("s") || params.has("sid") || params.get("myCat") === "1") {
       setShowCompleteSplash(false);
       return;
     }
@@ -320,6 +341,7 @@ export default function ResultPage() {
         cacheBust: true,
         pixelRatio,
         backgroundColor: "#ffffff",
+        filter: (node) => !(node instanceof HTMLElement && node.hasAttribute("data-result-action")),
       });
 
       const paddingPx = exportPaddingX * pixelRatio;
@@ -355,9 +377,39 @@ export default function ResultPage() {
     return () => clearTimeout(timer);
   }, [shareMessage]);
 
+  const resultActions = (
+    <PawSplitRow
+      left={
+        <PawPrimaryLink
+          href="/step1"
+          aria-label="다시하기"
+          className="text-center"
+          pawHalf="leading"
+          labelSvg={DISPLAY_BUTTON.retry}
+        >
+          다시하기 ♧
+        </PawPrimaryLink>
+      }
+      right={
+        <PawWoodButton
+          type="button"
+          aria-label="공유하기"
+          className="text-center"
+          pawHalf="trailing"
+          disabled={shareBusy}
+          aria-busy={shareBusy}
+          onClick={handleShare}
+          labelSvg={shareBusy ? undefined : DISPLAY_BUTTON.share}
+        >
+          {shareBusy ? <ShareLoaderLottie size={40} /> : "공유하기 ♧"}
+        </PawWoodButton>
+      }
+    />
+  );
+
   return (
     <div className={wizardShellClassResult}>
-      <div className={wizardPageColumnClass}>
+      <div className={`${wizardPageColumnClass} ${success && !showCompleteSplash && !sharedView ? "result-account-content" : ""}`}>
         <WizardHeader
           trailing={
             success ? (
@@ -500,6 +552,12 @@ export default function ResultPage() {
               <CalorieIntakeDetail success={success} />
             </div>
 
+            {!sharedView && (
+              <div className="result-account-secondary" data-result-action>
+                {resultActions}
+              </div>
+            )}
+
             <div className="w-full rounded-lg bg-[#f5f1ed] p-4 text-sm">
               <p className="font-bold leading-[1.4] text-[#171717]">
                 계산 결과 가이드
@@ -562,6 +620,7 @@ export default function ResultPage() {
                 </li>
               </ul>
             </div>
+
           </div>
         ) : null}
       </div>
@@ -569,6 +628,7 @@ export default function ResultPage() {
       {saveMessage || shareMessage ? (
         <div
           role="status"
+          style={success && !sharedView ? { bottom: "calc(9rem + env(safe-area-inset-bottom, 0px))" } : undefined}
           className="pointer-events-none fixed bottom-[calc(7.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-[25] w-[min(100%-32px,280px)] -translate-x-1/2 rounded-xl border border-[#dedee0] bg-white px-3 py-2 text-center text-xs font-medium text-[#6f4425] shadow-[0px_8px_24px_rgba(17,17,17,0.12)]"
         >
           {saveMessage ?? shareMessage}
@@ -583,34 +643,12 @@ export default function ResultPage() {
         </WizardBottomBar>
       ) : null}
 
-      {success && !showCompleteSplash ? (
-        <WizardBottomBar>
-          <PawSplitRow
-            left={
-              <PawPrimaryLink
-                href="/step1"
-                className="text-center"
-                pawHalf="leading"
-                labelSvg={DISPLAY_BUTTON.retry}
-              >
-                다시하기 ♧
-              </PawPrimaryLink>
-            }
-            right={
-              <PawWoodButton
-                type="button"
-                className="text-center"
-                pawHalf="trailing"
-                disabled={shareBusy}
-                aria-busy={shareBusy}
-                onClick={handleShare}
-                labelSvg={shareBusy ? undefined : DISPLAY_BUTTON.share}
-              >
-                {shareBusy ? <ShareLoaderLottie size={40} /> : "공유하기 ♧"}
-              </PawWoodButton>
-            }
-          />
-        </WizardBottomBar>
+      {success && !showCompleteSplash && sharedView ? (
+        <WizardBottomBar>{resultActions}</WizardBottomBar>
+      ) : null}
+
+      {success && !showCompleteSplash && !sharedView ? (
+        <CatAccountBanner stage="result" />
       ) : null}
     </div>
   );

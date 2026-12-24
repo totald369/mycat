@@ -13,7 +13,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.client_payload.environment == 'production' &&
-       github.event.client_payload.project.name == 'mycat')
+       github.event.client_payload.project.name == 'mycat-ffwz')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { WizardHeader } from "@/components/design/WizardHeader";
 import { DESIGN_RESOURCE_PX, designResource } from "@/components/design/designResourcePaths";
@@ -41,6 +42,7 @@ export default function IntroPage() {
         <div
           className={`relative flex w-full flex-col items-center overflow-x-clip px-4 pb-4 ${wizardHeaderOffsetClass} min-[360px]:px-6`}
         >
+          <Link href="/my-cat" className="mb-3 flex min-h-11 items-center self-end px-3 text-sm font-semibold text-[#6f4425] underline">내 고양이</Link>
           <header className="flex w-full shrink-0 flex-col items-center">
             <h1 className="w-full min-w-0 max-w-full text-center min-h-[147px]">
               <span className="sr-only">

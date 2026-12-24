@@ -72,3 +72,102 @@ body {
     transform: none !important;
   }
 }
+
+/* Result screen: one primary action and two equally weighted secondary actions. */
+.result-account-content {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+}
+
+.result-account-actions {
+  position: fixed;
+  z-index: 20;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  width: min(343px, calc(100% - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 24px;
+  border: 1px solid #eee4d9;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(61, 40, 24, 0.18), 0 2px 8px rgba(61, 40, 24, 0.06);
+}
+
+.result-account-hint,
+.result-account-error {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: #555;
+}
+
+.result-account-error {
+  color: #b91c1c;
+}
+
+.result-account-signup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.result-account-hint {
+  color: #6f4425;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.result-account-hint strong {
+  font-size: 16px;
+  color: #171717;
+  font-weight: 700;
+}
+
+.result-account-signup {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.result-account-kakao-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fee500;
+}
+
+.result-account-signup:focus-visible {
+  outline: 2px solid #f8620c;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.result-account-signup:disabled {
+  opacity: 0.5;
+}
+
+.result-account-secondary {
+  width: 100%;
+}
+
+/* Keep the signup banner above the step-one navigation, with room to scroll. */
+.step1-account-banner {
+  z-index: 21;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.step1-account-content {
+  padding-bottom: calc(15rem + env(safe-area-inset-bottom, 0px));
+}

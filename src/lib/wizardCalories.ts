@@ -279,7 +279,15 @@ export function computeCaloriesWithWizard(
   catalog: FeedCatalogItem[],
   refDate: Date = new Date(),
 ): WizardCalorieOutput {
-  const validation = validateWizard(readWizardState(), undefined, refDate);
+  return computeCaloriesForWizard(readWizardState(), catalog, refDate);
+}
+
+export function computeCaloriesForWizard(
+  wizard: WizardPersistState,
+  catalog: FeedCatalogItem[],
+  refDate: Date = new Date(),
+): WizardCalorieOutput {
+  const validation = validateWizard(wizard, undefined, refDate);
   if (!validation.ok) return validation;
   const chipTexts = validation.chips.map((c) => c.text);
   const { foods, unmatched } = buildFoodsFromWizardChips(chipTexts, catalog);

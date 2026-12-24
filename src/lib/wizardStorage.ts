@@ -127,12 +127,13 @@ export function readWizardState(): WizardPersistState {
   }
 }
 
-export function writeWizardState(next: WizardPersistState): void {
-  if (typeof window === "undefined") return;
+export function writeWizardState(next: WizardPersistState): boolean {
+  if (typeof window === "undefined") return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    return true;
   } catch {
-    /* ignore quota */
+    return false;
   }
 }
 

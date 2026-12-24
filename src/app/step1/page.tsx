@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { CatAccountBanner } from "@/components/design/CatAccountBanner";
 import { FieldLabel } from "@/components/design/FieldLabel";
 import { PawPrimaryButton } from "@/components/design/PawButton";
 import { WizardBottomBar } from "@/components/design/WizardBottomBar";
@@ -64,9 +65,18 @@ export default function Step1Page() {
   const [breedModalOpen, setBreedModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [loginNotice, setLoginNotice] = useState("");
   const weightInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("status");
+    if (status === "signed-in" || status === "cancelled" || status === "login-failed") {
+      setLoginNotice(status === "signed-in"
+        ? "카카오 로그인이 완료됐어요. 결과 화면에서 급여 정보를 저장해 주세요."
+        : "카카오 로그인을 완료하지 못했어요. 다시 시도하거나 계산을 계속해 주세요.");
+      window.history.replaceState(window.history.state, "", "/step1");
+    }
     const s = readWizardState().step1;
     setName(s.name);
     setBirthDate(s.birthDate);
@@ -129,10 +139,11 @@ export default function Step1Page() {
     <>
       {error ? <ValidationToast message={error} /> : null}
       <div className={wizardShellClass}>
-        <div className={wizardPageColumnClass}>
+        <div className={`${wizardPageColumnClass} ${bannerVisible ? "step1-account-content" : ""}`}>
           <WizardHeader />
           <div className={wizardContentWidthClass}>
             <WizardProgress step={1} />
+            {loginNotice && <p role="status" className="rounded-xl bg-white p-3 text-sm">{loginNotice}</p>}
             <div>
               <h1>
                 <Image
@@ -312,6 +323,7 @@ export default function Step1Page() {
         </div>
       </div>
 
+      <CatAccountBanner stage="step1" onVisibilityChange={setBannerVisible} />
       <WizardBottomBar>
         <PawPrimaryButton onClick={goNext} labelSvg={DISPLAY_BUTTON.step1Next}>
           다음 ♧

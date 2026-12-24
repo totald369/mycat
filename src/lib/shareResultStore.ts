@@ -1,57 +1,15 @@
 import { createHmac, randomBytes } from "node:crypto";
 
+import { redisCommand, redisConfig, type RedisConfig } from "@/lib/redisRest";
 import { prisma } from "@/lib/prisma";
 import { isShareShortId } from "@/lib/shareShortId";
 
 const STORED_ID_RE = /^s2_[A-Za-z0-9_-]{16}$/;
 const ATTEMPTS = 5;
-const REDIS_TIMEOUT_MS = 4000;
-
-type RedisConfig = { url: URL; token: string };
 type SavedShare = { id: string; created: boolean };
-
-function redisConfig(): RedisConfig | null {
-  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  // The Vercel Marketplace integration injects this pair under the KV prefix.
-  const useUpstashNames = Boolean(upstashUrl || upstashToken);
-  const url = useUpstashNames ? upstashUrl : process.env.KV_REST_API_URL?.trim();
-  const token = useUpstashNames ? upstashToken : process.env.KV_REST_API_TOKEN?.trim();
-  if (!url && !token) return null;
-  if (!url || !token) throw new Error("Incomplete share storage configuration");
-  const endpoint = new URL(url);
-  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password ||
-      endpoint.search || endpoint.hash) {
-    throw new Error("Invalid share storage endpoint");
-  }
-  return { url: endpoint, token };
-}
 
 function canWriteLocalDb(): boolean {
   return process.env.NODE_ENV !== "production" && process.env.VERCEL !== "1";
-}
-
-async function redisCommand(
-  config: RedisConfig,
-  command: string[],
-): Promise<string | null> {
-  const res = await fetch(config.url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(command),
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error("Share storage request failed");
-  const data = (await res.json()) as { result?: unknown; error?: unknown } | null;
-  if (data?.error || (data?.result !== null && typeof data?.result !== "string")) {
-    throw new Error("Invalid share storage response");
-  }
-  return data.result;
 }
 
 function key(id: string): string {
@@ -104,7 +62,11 @@ export async function saveShareResult(encoded: string): Promise<SavedShare> {
 export async function readShareResult(id: string): Promise<string | null> {
   if (STORED_ID_RE.test(id)) {
     const config = redisConfig();
-    if (config) return redisCommand(config, ["GET", key(id)]);
+    if (config) {
+      const result = await redisCommand(config, ["GET", key(id)]);
+      if (typeof result === "number") throw new Error("Invalid share storage response");
+      return result;
+    }
     if (!canWriteLocalDb()) throw new Error("Persistent share storage is unavailable");
   }
 
