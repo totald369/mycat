@@ -156,3 +156,15 @@ export function patchWizardState(
   };
   writeWizardState(next);
 }
+
+
+/** Remove saved calculator inputs from this browser, independently of server account data. */
+export function clearWizardState(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -408,7 +408,7 @@ export default function ResultPage() {
   );
 
   return (
-    <div className={wizardShellClassResult}>
+    <div className={wizardShellClassResult} data-clarity-mask="true">
       <div className={`${wizardPageColumnClass} ${success && !showCompleteSplash && !sharedView ? "result-account-content" : ""}`}>
         <WizardHeader
           trailing={

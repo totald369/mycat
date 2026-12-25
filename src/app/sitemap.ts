@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.92,
     },
+    { url: `${SITE_URL}/privacy`, lastModified: new Date("2026-12-25T00:00:00+09:00"), changeFrequency: "yearly", priority: 0.3 },
     ...INFO_GUIDE_PATHS.map((path) => ({
       url: `${SITE_URL}${path}`,
       lastModified,

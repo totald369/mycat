@@ -337,7 +337,7 @@ export default function Step3Page() {
         </div>
       ) : null}
 
-      <div className={wizardShellClass}>
+      <div className={wizardShellClass} data-clarity-mask="true">
         <div className={wizardPageColumnClassBarTall}>
           <WizardHeader />
           <div className={wizardContentWidthClass}>

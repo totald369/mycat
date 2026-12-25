@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { isAccountPrivacyNotice } from "@/lib/privacy";
 import type { SavedCat } from "@/lib/myCat";
 import {
   accountConfig, accountRedirect, cookieOptions, createAccountSession, FLOW_COOKIE, kakaoUser, myCatJson,
@@ -24,14 +25,14 @@ export async function GET(request: NextRequest) {
   try {
     const flow = await readAccountValue(config, "flow", state, true);
     const code = request.nextUrl.searchParams.get("code");
-    const pending = flow ? JSON.parse(flow) as { profile: SavedCat | null; fromStep1?: boolean } : null;
+    const pending = flow ? JSON.parse(flow) as { profile: SavedCat | null; fromStep1?: boolean; privacy?: unknown } : null;
     if (pending?.fromStep1) page = "/step1";
-    if (pending && code && !request.nextUrl.searchParams.has("error")) {
+    if (pending && isAccountPrivacyNotice(pending.privacy) && code && !request.nextUrl.searchParams.has("error")) {
       const { profile } = pending;
       const authenticatedAt = Date.now();
       const user = await kakaoUser(config, code);
       const token = newAccountToken();
-      await createAccountSession(config, token, user, authenticatedAt);
+      await createAccountSession(config, token, user, authenticatedAt, pending.privacy);
       session = token;
       status = "";
       if (pending.fromStep1) {

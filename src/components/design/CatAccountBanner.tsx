@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { startMyCatLogin } from "@/lib/startMyCatLogin";
+import { AccountPrivacyNoticeDialog } from "@/components/privacy/AccountPrivacyNoticeDialog";
+import type { AccountPrivacyNotice } from "@/lib/privacy";
+import { AccountPrivacyNoticeRequiredError, startMyCatLogin } from "@/lib/startMyCatLogin";
 import { readWizardState } from "@/lib/wizardStorage";
 
 export function CatAccountBanner({ stage, onVisibilityChange }: {
@@ -9,6 +11,7 @@ export function CatAccountBanner({ stage, onVisibilityChange }: {
   onVisibilityChange?: (visible: boolean) => void;
 }) {
   const [signedIn, setSignedIn] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const visible = stage === "result" || !signedIn;
@@ -27,14 +30,24 @@ export function CatAccountBanner({ stage, onVisibilityChange }: {
     onVisibilityChange?.(visible);
   }, [visible, onVisibilityChange]);
 
-  async function activate() {
+  async function activate(notice?: AccountPrivacyNotice) {
+    if (!signedIn && !notice) {
+      setNoticeOpen(true);
+      return;
+    }
+    setNoticeOpen(false);
     setBusy(true);
     setError("");
     try {
-      if (stage === "step1") await startMyCatLogin(undefined, "step1");
-      else await startMyCatLogin(readWizardState());
+      if (stage === "step1") await startMyCatLogin(undefined, "step1", notice);
+      else await startMyCatLogin(readWizardState(), undefined, notice);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "잠시 후 다시 시도해 주세요.");
+      if (failure instanceof AccountPrivacyNoticeRequiredError) {
+        setSignedIn(false);
+        setNoticeOpen(true);
+      } else {
+        setError(failure instanceof Error ? failure.message : "잠시 후 다시 시도해 주세요.");
+      }
       setBusy(false);
     }
   }
@@ -48,7 +61,7 @@ export function CatAccountBanner({ stage, onVisibilityChange }: {
           {signedIn ? "입력한 우리 아이 정보를" : "카카오톡 간편가입으로"}<br />
           <strong>{stage === "step1" ? "다음엔 입력 없이 바로 계산하기" : "우리 아이 급여 정보 기록하기"}</strong>
         </p>
-        <button type="button" className="result-account-signup" onClick={activate} disabled={busy} aria-busy={busy} aria-label={signedIn ? "급여 정보 저장하기" : "카카오톡 간편 가입하기"}>
+        <button type="button" className="result-account-signup" onClick={() => activate()} disabled={busy} aria-busy={busy} aria-label={signedIn ? "급여 정보 저장하기" : "카카오톡 간편 가입하기"}>
           <span className="result-account-kakao-icon" aria-hidden="true">
             {signedIn ? "저장" : (
               <svg viewBox="26 15.5 15 15" width="28" height="28" fill="#191919">
@@ -58,6 +71,7 @@ export function CatAccountBanner({ stage, onVisibilityChange }: {
           </span>
         </button>
       </div>
+      {noticeOpen && <AccountPrivacyNoticeDialog busy={busy} onCancel={() => setNoticeOpen(false)} onContinue={activate} />}
       {error && <p role="alert" className="result-account-error">{error}</p>}
     </div>
   );

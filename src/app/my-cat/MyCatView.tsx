@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 import { WizardHeader } from "@/components/design/WizardHeader";
 import { wizardHeaderOffsetClass } from "@/components/design/wizardLayoutClasses";
 import type { SavedCat } from "@/lib/myCat";
+import { AccountPrivacyNoticeDialog } from "@/components/privacy/AccountPrivacyNoticeDialog";
+import type { AccountPrivacyNotice } from "@/lib/privacy";
 import { startMyCatLogin } from "@/lib/startMyCatLogin";
 import { formatKcal } from "@/lib/wizardCalories";
-import { defaultWizardState, writeWizardState } from "@/lib/wizardStorage";
+import { clearWizardState, writeWizardState } from "@/lib/wizardStorage";
 
 const messages: Record<string, string> = {
   saved: "고양이 정보와 계산 결과를 저장했어요.",
@@ -24,6 +26,7 @@ export default function MyCatView() {
   const [profile, setProfile] = useState<SavedCat | null>(null);
   const [state, setState] = useState<"loading" | "guest" | "signed-in" | "error">("loading");
   const [notice, setNotice] = useState("");
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   const [returnToResult, setReturnToResult] = useState(false);
@@ -55,10 +58,11 @@ export default function MyCatView() {
     return () => controller.abort();
   }, []);
 
-  async function login() {
+  async function login(notice: AccountPrivacyNotice) {
+    setNoticeOpen(false);
     setBusy(true);
     try {
-      await startMyCatLogin();
+      await startMyCatLogin(undefined, undefined, notice);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "로그인에 실패했어요.");
       setBusy(false);
@@ -70,9 +74,10 @@ export default function MyCatView() {
     try {
       const response = await fetch("/api/my-cat", { method: "DELETE" });
       if (!response.ok) throw new Error();
+      const cleared = clearWizardState();
       setProfile(null);
       setState("guest");
-      setNotice("로그아웃했어요.");
+      setNotice(cleared ? "로그아웃했어요." : "로그아웃했어요. 이 기기의 계산 입력값은 브라우저 설정에서 삭제해 주세요.");
     } catch {
       setNotice("로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -85,11 +90,11 @@ export default function MyCatView() {
     try {
       const response = await fetch("/api/my-cat/withdraw", { method: "POST" });
       if (!response.ok) throw new Error();
-      writeWizardState(defaultWizardState());
+      const cleared = clearWizardState();
       setProfile(null);
       setState("guest");
       setConfirmWithdrawal(false);
-      setNotice("회원 탈퇴와 카카오 연결 해제가 완료됐어요.");
+      setNotice(cleared ? "회원 탈퇴와 카카오 연결 해제가 완료됐어요." : "탈퇴했어요. 이 기기의 계산 입력값은 브라우저 설정에서 삭제해 주세요.");
     } catch {
       setNotice("회원 탈퇴를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -115,10 +120,11 @@ export default function MyCatView() {
         {state === "loading" && <p role="status">저장한 정보를 확인하는 중이에요.</p>}
         {state === "error" && <p role="alert">저장한 정보를 불러올 수 없어요. 잠시 후 다시 접속해 주세요.</p>}
         {state === "guest" && (
-          <button type="button" className={`${actionClass} border-[#fee500] bg-[#fee500] text-black`} onClick={login} disabled={busy}>
+          <button type="button" className={`${actionClass} border-[#fee500] bg-[#fee500] text-black`} onClick={() => setNoticeOpen(true)} disabled={busy}>
             카카오로 로그인
           </button>
         )}
+        {noticeOpen && <AccountPrivacyNoticeDialog busy={busy} onCancel={() => setNoticeOpen(false)} onContinue={login} />}
         {state === "signed-in" && (
           <div className="space-y-4" data-clarity-mask="true">
             {profile ? (
@@ -156,6 +162,8 @@ export default function MyCatView() {
         <div className="mt-5 flex flex-wrap gap-4">
           {returnToResult && <Link href="/result" className="underline">계산 결과로 돌아가기</Link>}
           <Link href="/" className="underline">홈으로</Link>
+          <a href="/privacy" className="underline">개인정보처리방침</a>
+          <a href="/privacy#cookie-settings" className="underline">개인정보 설정</a>
         </div>
       </div>
     </main>

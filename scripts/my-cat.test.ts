@@ -8,6 +8,7 @@ import { GET as callback } from "@/app/api/auth/kakao/callback/route";
 import { DELETE as logout, GET as load } from "@/app/api/my-cat/route";
 import { getFeedCatalogItems } from "@/lib/feedCatalogServer";
 import { FLOW_COOKIE, SESSION_COOKIE } from "@/lib/myCatServer";
+import { PRIVACY_VERSION } from "@/lib/privacy";
 import { defaultWizardState } from "@/lib/wizardStorage";
 
 test("Kakao saves the pending calculation and restores it in a new session for the same account", async (t) => {
@@ -52,10 +53,11 @@ test("Kakao saves the pending calculation and restores it in a new session for t
     const [command, key, value, expiration, ttl, ...args] = JSON.parse(String(init?.body));
     if (command === "EVAL") {
       if (key.startsWith("-- create-session")) {
-        const [withdrawn, user, , , authenticatedAt] = args;
-        assert.equal(value, "3");
+        const [withdrawn, privacyKey, user, , , authenticatedAt, notice] = args;
+        assert.equal(value, "4");
         if (Number(stored.get(withdrawn) ?? 0) >= Number(authenticatedAt)) return Response.json({ result: 0 });
         stored.set(expiration, user);
+        stored.set(privacyKey, notice);
         if (!sessionIndex.has(ttl)) sessionIndex.set(ttl, new Set());
         sessionIndex.get(ttl)!.add(expiration);
       } else if (key.startsWith("-- save-profile")) {
@@ -63,10 +65,11 @@ test("Kakao saves the pending calculation and restores it in a new session for t
         if (stored.get(expiration) !== user) return Response.json({ result: 0 });
         stored.set(ttl, profile);
       } else if (key.startsWith("-- erase-account")) {
-        const [withdrawn, time] = args;
+        const [withdrawn, privacyKey, time] = args;
         for (const token of sessionIndex.get(expiration) ?? []) stored.delete(token);
         sessionIndex.delete(expiration);
         stored.delete(ttl);
+        stored.delete(privacyKey);
         stored.set(withdrawn, time);
       } else throw new Error("Unexpected Redis script");
       return Response.json({ result: 1 });
@@ -92,7 +95,7 @@ test("Kakao saves the pending calculation and restores it in a new session for t
 
   async function begin(payload: object) {
     const res = await start(new NextRequest(origin + "/api/auth/kakao", {
-      method: "POST", headers: { Origin: origin }, body: JSON.stringify(payload),
+      method: "POST", headers: { Origin: origin }, body: JSON.stringify({ ...payload, privacy: { version: PRIVACY_VERSION, ageConfirmed: true } }),
     }));
     assert.equal(res.status, 200);
     const auth = new URL((await res.json()).url);
@@ -116,6 +119,17 @@ test("Kakao saves the pending calculation and restores it in a new session for t
     }));
   }
 
+  const missingNotice = await start(new NextRequest(origin + "/api/auth/kakao", {
+    method: "POST", headers: { Origin: origin }, body: JSON.stringify({ wizard }),
+  }));
+  assert.equal(missingNotice.status, 422);
+  assert.equal(stored.size, 0);
+  const outdatedNotice = await start(new NextRequest(origin + "/api/auth/kakao", {
+    method: "POST", headers: { Origin: origin }, body: JSON.stringify({
+      privacy: { version: "old", ageConfirmed: true },
+    }),
+  }));
+  assert.equal(outdatedNotice.status, 422);
   const state = await begin({ wizard });
   assert.match((await finish(state, 123, "wrong")).headers.get("location") ?? "", /login-failed$/);
   const saved = await finish(state, 123);
@@ -123,6 +137,7 @@ test("Kakao saves the pending calculation and restores it in a new session for t
   assert.match((await finish(state, 123)).headers.get("location") ?? "", /login-failed$/);
   const session = saved.cookies.get(SESSION_COOKIE)?.value;
   assert.ok(session);
+  assert.equal(JSON.parse(stored.get("mycat:account:v1:privacy:123")!).version, PRIVACY_VERSION);
   const first = await profile(session);
   assert.equal(first.headers.get("cache-control"), "private, no-store");
   const data = await first.json();
@@ -171,6 +186,7 @@ test("Kakao saves the pending calculation and restores it in a new session for t
   assert.equal((await profile(session)).status, 401);
   assert.equal((await profile(earlyExisting.cookies.get(SESSION_COOKIE)?.value)).status, 401);
   assert.equal(stored.has("mycat:account:v1:profile:123"), false);
+  assert.equal(stored.has("mycat:account:v1:privacy:123"), false);
   assert.equal((await profile(otherSession)).status, 200);
 
   const otherSaved = await finish(await begin({ wizard }), 456);
@@ -187,5 +203,6 @@ test("Kakao saves the pending calculation and restores it in a new session for t
   assert.equal((await profile(otherSavedSession)).status, 401);
   assert.equal((await profile(otherSession)).status, 401);
   assert.equal(stored.has("mycat:account:v1:profile:456"), false);
+  assert.equal(stored.has("mycat:account:v1:privacy:456"), false);
 
 });

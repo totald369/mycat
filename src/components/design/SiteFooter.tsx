@@ -22,6 +22,10 @@ export function SiteFooter({ className = "" }: { className?: string }) {
           ))}
         </ul>
       </nav>
+      <p className="mb-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <a href="/privacy" className="font-semibold underline">개인정보처리방침</a>
+        <a href="/privacy#cookie-settings" className="underline">개인정보 설정</a>
+      </p>
       <p>2026 우리냥이맘마. All rights reserved.</p>
     </footer>
   );

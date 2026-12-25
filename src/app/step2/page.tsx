@@ -101,7 +101,7 @@ export default function Step2Page() {
 
   return (
     <>
-      <div className={wizardShellClass}>
+      <div className={wizardShellClass} data-clarity-mask="true">
         <div className={wizardPageColumnClassBarTall}>
           <WizardHeader />
           <div className={wizardContentWidthClass}>

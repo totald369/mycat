@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS smoke runner */
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -114,11 +115,64 @@ async function checkSharing(browser, page) {
   console.log("PASS: share persisted and opened from a new browser session");
 }
 
+async function checkPrivacy(browser) {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  const tags = new Set();
+  // Verify the production integration and consent gates without generating synthetic ad impressions.
+  const optionalTags = /https:\/\/(?:www\.googletagmanager\.com|www\.clarity\.ms|pagead2\.googlesyndication\.com)\//;
+  await page.route(optionalTags, async (route) => {
+    tags.add(route.request().url());
+    await route.fulfill({ contentType: "application/javascript", body: "" });
+  });
+  try {
+    await page.goto(origin);
+    await button(page, "필수만 허용").waitFor();
+    assert.equal(tags.size, 0);
+    await Promise.all([page.waitForNavigation(), button(page, "필수만 허용").click()]);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("mycat-privacy-v1")).analytics === false);
+    await page.goto(origin + "/privacy");
+    await page.getByRole("heading", { name: "개인정보처리방침", exact: true }).waitFor();
+    await page.getByRole("link", { name: "meowpeper@gmail.com" }).first().waitFor();
+    assert.equal(tags.size, 0);
+    await page.getByRole("checkbox", { name: /서비스 분석/ }).check();
+    await page.getByRole("checkbox", { name: /광고/ }).check();
+    await Promise.all([page.waitForNavigation(), button(page, "선택 저장").click()]);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("mycat-privacy-v1")).advertising === true);
+    const region = await page.request.get(origin + "/api/privacy/advertising");
+    assert.equal(region.status(), 200);
+    const { allowed } = await region.json();
+    assert.equal(typeof allowed, "boolean");
+    await page.goto(origin);
+    await page.locator('script#mycat-ga[src*="G-0EF9DVHGN2"]').waitFor({ state: "attached" });
+    await page.locator("script#mycat-clarity").waitFor({ state: "attached" });
+    if (allowed) {
+      await page.locator('script#mycat-ads[src*="ca-pub-7804546387826763"]').waitFor({ state: "attached" });
+      assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
+    } else {
+      assert.equal(await page.locator("script#mycat-ads").count(), 0);
+    }
+    await page.goto(origin + "/step1");
+    await page.getByPlaceholder("예: 페퍼").waitFor();
+    assert.equal(await page.locator("script#mycat-ads").count(), 0);
+    await page.goto(origin + "/privacy");
+    await Promise.all([page.waitForNavigation(), button(page, "필수만 허용").click()]);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("mycat-privacy-v1")).advertising === false);
+    tags.clear();
+    await page.goto(origin);
+    await page.waitForFunction(() => document.readyState === "complete");
+    assert.equal(await page.locator("script#mycat-ga, script#mycat-clarity, script#mycat-ads").count(), 0);
+    console.log("PASS: privacy policy, opt-in/out, existing GA/Clarity/AdSense tags, advertising region gate");
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: process.env.MEOWDIET_BROWSER_CHANNEL });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.setDefaultTimeout(20_000);
+    await checkPrivacy(browser);
     await checkCatalog(page);
     await checkCalculator(page);
     await checkSharing(browser, page);

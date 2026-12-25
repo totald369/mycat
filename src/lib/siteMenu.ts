@@ -9,6 +9,8 @@ export const SITE_MENU_ITEMS: readonly SiteMenuItem[] = [
   { href: "/feed-find", label: "사료 찾기" },
   { href: "/feeding-guide", label: "급여 가이드" },
   { href: "/calorie-guide", label: "칼로리 가이드" },
+  { href: "/my-cat", label: "내 고양이" },
+  { href: "/privacy", label: "개인정보처리방침" },
 ] as const;
 
 const CALCULATOR_PATHS = new Set(["/step1", "/step2", "/step3", "/result"]);

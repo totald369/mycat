@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getFeedCatalogItems } from "@/lib/feedCatalogServer";
+import type { AccountPrivacyNotice } from "@/lib/privacy";
 import type { SavedCat } from "@/lib/myCat";
 import { redisCommand, redisConfig } from "@/lib/redisRest";
 import { computeCaloriesForWizard } from "@/lib/wizardCalories";
@@ -54,7 +55,7 @@ export function accountRedirect(config: Config, query: string, page: "/my-cat" |
   });
 }
 
-type KeyKind = "flow" | "session" | "profile" | "sessions" | "withdrawn";
+type KeyKind = "flow" | "session" | "profile" | "sessions" | "withdrawn" | "privacy";
 const key = (kind: KeyKind, id: string) => `mycat:account:v1:${kind}:${id}`;
 export const newAccountToken = () => randomBytes(32).toString("base64url");
 
@@ -92,13 +93,14 @@ redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[2])
 redis.call("ZREMRANGEBYSCORE", KEYS[2], "-inf", ARGV[4])
 redis.call("ZADD", KEYS[2], ARGV[3], KEYS[1])
 redis.call("EXPIRE", KEYS[2], ARGV[2])
+redis.call("SET", KEYS[4], ARGV[5])
 return 1`;
 
-export async function createAccountSession(config: Config, token: string, user: string, authenticatedAt: number) {
+export async function createAccountSession(config: Config, token: string, user: string, authenticatedAt: number, privacy: AccountPrivacyNotice) {
   const expires = Date.now() + SESSION_SECONDS * 1000;
   const result = await redisCommand(config.redis, [
-    "EVAL", CREATE_SESSION, "3", key("session", token), key("sessions", user), key("withdrawn", user),
-    user, String(SESSION_SECONDS), String(expires), String(authenticatedAt),
+    "EVAL", CREATE_SESSION, "4", key("session", token), key("sessions", user), key("withdrawn", user), key("privacy", user),
+    user, String(SESSION_SECONDS), String(expires), String(authenticatedAt), JSON.stringify({ version: privacy.version, ageConfirmed: privacy.ageConfirmed, confirmedAt: new Date().toISOString() }),
   ]);
   if (result !== 1) throw new Error("Account session could not be created");
 }
@@ -157,9 +159,9 @@ export async function eraseAccount(config: Config, user: string, timeoutMs?: num
     "EVAL", `-- erase-account
 local sessions = redis.call("ZRANGE", KEYS[1], 0, -1)
 for _, session in ipairs(sessions) do redis.call("DEL", session) end
-redis.call("DEL", KEYS[1], KEYS[2])
+redis.call("DEL", KEYS[1], KEYS[2], KEYS[4])
 redis.call("SET", KEYS[3], ARGV[1], "EX", ARGV[2])
-return 1`, "3", key("sessions", user), key("profile", user), key("withdrawn", user),
+return 1`, "4", key("sessions", user), key("profile", user), key("withdrawn", user), key("privacy", user),
     String(Date.now()), String(FLOW_SECONDS),
   ], timeoutMs);
   if (result !== 1) throw new Error("Account deletion was not confirmed");

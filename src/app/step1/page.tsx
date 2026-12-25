@@ -138,7 +138,7 @@ export default function Step1Page() {
   return (
     <>
       {error ? <ValidationToast message={error} /> : null}
-      <div className={wizardShellClass}>
+      <div className={wizardShellClass} data-clarity-mask="true">
         <div className={`${wizardPageColumnClass} ${bannerVisible ? "step1-account-content" : ""}`}>
           <WizardHeader />
           <div className={wizardContentWidthClass}>

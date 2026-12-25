@@ -1,10 +1,8 @@
 import type { Viewport } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
-import Script from "next/script";
-import { GA_MEASUREMENT_ID } from "@/constants/googleAnalytics";
-import { CLARITY_PROJECT_ID } from "@/constants/microsoftClarity";
 import { buildRootMetadata } from "@/lib/seo";
-import { AdSenseScript } from "@/components/analytics/AdSenseScript";
+import { PrivacyAnalytics } from "@/components/privacy/PrivacyAnalytics";
 import { WizardShellBackground } from "@/components/design/WizardShellBackground";
 import { ScrollToTopOnNavigate } from "@/components/navigation/ScrollToTopOnNavigate";
 import "./globals.css";
@@ -66,32 +64,10 @@ export default function RootLayout({
   return (
     <html lang="ko" className={pretendard.variable}>
       <body className="font-sans antialiased">
-        <AdSenseScript />
         <WizardShellBackground />
         <ScrollToTopOnNavigate />
         {children}
-        <Script
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-          strategy="lazyOnload"
-          crossOrigin="anonymous"
-        />
-        <Script id="gtag-init" strategy="lazyOnload">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${GA_MEASUREMENT_ID}');
-          `}
-        </Script>
-        <Script id="clarity-init" strategy="lazyOnload">
-          {`
-            (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.crossOrigin="anonymous";t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
-          `}
-        </Script>
+        <Suspense fallback={null}><PrivacyAnalytics /></Suspense>
       </body>
     </html>
   );
