@@ -33,7 +33,9 @@ export default function MyCatView() {
 
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get("status") ?? "";
-    if (Object.hasOwn(messages, status)) {
+    if (status === "privacy-required") {
+      setNoticeOpen(true);
+    } else if (Object.hasOwn(messages, status)) {
       setNotice(messages[status]);
       setReturnToResult(status !== "saved");
       window.history.replaceState(window.history.state, "", "/my-cat");
@@ -58,11 +60,12 @@ export default function MyCatView() {
     return () => controller.abort();
   }, []);
 
-  async function login(notice: AccountPrivacyNotice) {
+  async function login(notice?: AccountPrivacyNotice, completePrivacy = false) {
     setNoticeOpen(false);
+    if (completePrivacy) window.history.replaceState(window.history.state, "", "/my-cat");
     setBusy(true);
     try {
-      await startMyCatLogin(undefined, undefined, notice);
+      await startMyCatLogin(undefined, undefined, notice, completePrivacy);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "로그인에 실패했어요.");
       setBusy(false);
@@ -120,11 +123,16 @@ export default function MyCatView() {
         {state === "loading" && <p role="status">저장한 정보를 확인하는 중이에요.</p>}
         {state === "error" && <p role="alert">저장한 정보를 불러올 수 없어요. 잠시 후 다시 접속해 주세요.</p>}
         {state === "guest" && (
-          <button type="button" className={`${actionClass} border-[#fee500] bg-[#fee500] text-black`} onClick={() => setNoticeOpen(true)} disabled={busy}>
+          <button type="button" className={`${actionClass} border-[#fee500] bg-[#fee500] text-black`} onClick={() => void login()} disabled={busy}>
             카카오로 로그인
           </button>
         )}
-        {noticeOpen && <AccountPrivacyNoticeDialog busy={busy} onCancel={() => setNoticeOpen(false)} onContinue={login} />}
+        {state === "guest" && noticeOpen && (
+          <AccountPrivacyNoticeDialog busy={busy} onCancel={() => {
+            setNoticeOpen(false);
+            window.history.replaceState(window.history.state, "", "/my-cat");
+          }} onContinue={(notice) => login(notice, true)} />
+        )}
         {state === "signed-in" && (
           <div className="space-y-4" data-clarity-mask="true">
             {profile ? (
