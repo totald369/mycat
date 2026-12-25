@@ -96,11 +96,11 @@ redis.call("EXPIRE", KEYS[2], ARGV[2])
 redis.call("SET", KEYS[4], ARGV[5])
 return 1`;
 
-export async function createAccountSession(config: Config, token: string, user: string, authenticatedAt: number, privacy: AccountPrivacyNotice) {
+export async function createAccountSession(config: Config, token: string, user: string, authenticatedAt: number, privacy: AccountPrivacyNotice, confirmedAt = new Date().toISOString()) {
   const expires = Date.now() + SESSION_SECONDS * 1000;
   const result = await redisCommand(config.redis, [
     "EVAL", CREATE_SESSION, "4", key("session", token), key("sessions", user), key("withdrawn", user), key("privacy", user),
-    user, String(SESSION_SECONDS), String(expires), String(authenticatedAt), JSON.stringify({ version: privacy.version, ageConfirmed: privacy.ageConfirmed, confirmedAt: new Date().toISOString() }),
+    user, String(SESSION_SECONDS), String(expires), String(authenticatedAt), JSON.stringify({ version: privacy.version, ageConfirmed: privacy.ageConfirmed, confirmedAt }),
   ]);
   if (result !== 1) throw new Error("Account session could not be created");
 }
