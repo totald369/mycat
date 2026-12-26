@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { WizardHeader } from "@/components/design/WizardHeader";
 import { wizardHeaderOffsetClass } from "@/components/design/wizardLayoutClasses";
+import { accountProviderName, type AccountProvider } from "@/lib/accountProvider";
 import type { SavedCat } from "@/lib/myCat";
 import { AccountPrivacyNoticeDialog } from "@/components/privacy/AccountPrivacyNoticeDialog";
 import type { AccountPrivacyNotice } from "@/lib/privacy";
@@ -14,8 +15,8 @@ import { clearWizardState, writeWizardState } from "@/lib/wizardStorage";
 
 const messages: Record<string, string> = {
   saved: "고양이 정보와 계산 결과를 저장했어요.",
-  cancelled: "카카오 로그인이 취소됐어요. 입력한 결과로 돌아가 다시 저장할 수 있어요.",
-  "login-failed": "카카오 로그인을 완료하지 못했어요. 결과로 돌아가 다시 시도해 주세요.",
+  cancelled: "로그인이 취소됐어요. 입력한 결과로 돌아가 다시 저장할 수 있어요.",
+  "login-failed": "로그인을 완료하지 못했어요. 결과로 돌아가 다시 시도해 주세요.",
   "save-failed": "로그인은 완료됐지만 계산 결과를 저장하지 못했어요. 결과로 돌아가 다시 시도해 주세요.",
 };
 
@@ -27,13 +28,17 @@ export default function MyCatView() {
   const [state, setState] = useState<"loading" | "guest" | "signed-in" | "error">("loading");
   const [notice, setNotice] = useState("");
   const [noticeOpen, setNoticeOpen] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [provider, setProvider] = useState<AccountProvider>("kakao");
   const [busy, setBusy] = useState(false);
   const [confirmWithdrawal, setConfirmWithdrawal] = useState(false);
   const [returnToResult, setReturnToResult] = useState(false);
 
   useEffect(() => {
-    const status = new URLSearchParams(window.location.search).get("status") ?? "";
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("status") ?? "";
     if (status === "privacy-required") {
+      setProvider(params.get("provider") === "google" ? "google" : "kakao");
       setNoticeOpen(true);
     } else if (Object.hasOwn(messages, status)) {
       setNotice(messages[status]);
@@ -45,9 +50,13 @@ export default function MyCatView() {
     fetch("/api/my-cat", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (response.status === 401) {
+          const data = await response.json() as { googleEnabled?: boolean };
+          setGoogleEnabled(data.googleEnabled === true);
           setState("guest");
         } else if (response.ok) {
-          const data = await response.json() as { profile: SavedCat | null };
+          const data = await response.json() as { profile: SavedCat | null; provider: AccountProvider; googleEnabled?: boolean };
+          setProvider(data.provider ?? "kakao");
+          setGoogleEnabled(data.googleEnabled === true);
           setProfile(data.profile);
           setState("signed-in");
         } else {
@@ -60,12 +69,12 @@ export default function MyCatView() {
     return () => controller.abort();
   }, []);
 
-  async function login(notice?: AccountPrivacyNotice, completePrivacy = false) {
+  async function login(selectedProvider: AccountProvider, notice?: AccountPrivacyNotice, completePrivacy = false) {
     setNoticeOpen(false);
     if (completePrivacy) window.history.replaceState(window.history.state, "", "/my-cat");
     setBusy(true);
     try {
-      await startMyCatLogin(undefined, undefined, notice, completePrivacy);
+      await startMyCatLogin(undefined, undefined, notice, completePrivacy, selectedProvider);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "로그인에 실패했어요.");
       setBusy(false);
@@ -97,7 +106,7 @@ export default function MyCatView() {
       setProfile(null);
       setState("guest");
       setConfirmWithdrawal(false);
-      setNotice(cleared ? "회원 탈퇴와 카카오 연결 해제가 완료됐어요." : "탈퇴했어요. 이 기기의 계산 입력값은 브라우저 설정에서 삭제해 주세요.");
+      setNotice(cleared ? (provider === "kakao" ? "회원 탈퇴와 카카오 연결 해제가 완료됐어요." : "회원 탈퇴가 완료됐어요.") : "탈퇴했어요. 이 기기의 계산 입력값은 브라우저 설정에서 삭제해 주세요.");
     } catch {
       setNotice("회원 탈퇴를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -123,18 +132,24 @@ export default function MyCatView() {
         {state === "loading" && <p role="status">저장한 정보를 확인하는 중이에요.</p>}
         {state === "error" && <p role="alert">저장한 정보를 불러올 수 없어요. 잠시 후 다시 접속해 주세요.</p>}
         {state === "guest" && (
-          <button type="button" className={`${actionClass} border-[#fee500] bg-[#fee500] text-black`} onClick={() => void login()} disabled={busy}>
-            카카오로 로그인
-          </button>
+          <div className="space-y-2">
+            <button type="button" className={`${actionClass} w-full border-[#fee500] bg-[#fee500] text-black`} onClick={() => void login("kakao")} disabled={busy}>
+              카카오로 로그인
+            </button>
+            {googleEnabled && <button type="button" className={`${actionClass} w-full border-[#dadce0] bg-white text-[#1f1f1f]`} onClick={() => void login("google")} disabled={busy}>
+              Google로 로그인
+            </button>}
+          </div>
         )}
         {state === "guest" && noticeOpen && (
-          <AccountPrivacyNoticeDialog busy={busy} onCancel={() => {
+          <AccountPrivacyNoticeDialog provider={provider} busy={busy} onCancel={() => {
             setNoticeOpen(false);
             window.history.replaceState(window.history.state, "", "/my-cat");
-          }} onContinue={(notice) => login(notice, true)} />
+          }} onContinue={(notice) => login(provider, notice, true)} />
         )}
         {state === "signed-in" && (
           <div className="space-y-4" data-clarity-mask="true">
+            <p className="text-sm text-[#555]">{accountProviderName(provider)} 계정으로 로그인했어요.</p>
             {profile ? (
               <section className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="text-xl font-bold">{profile.wizard.step1.name}</h2>
@@ -155,14 +170,15 @@ export default function MyCatView() {
               {confirmWithdrawal ? (
                 <section className="space-y-3 rounded-xl bg-white p-4" aria-label="회원 탈퇴 확인">
                   <h2 className="font-bold">회원 탈퇴하시겠어요?</h2>
-                  <p className="text-sm text-[#555]">카카오 연결이 해제되고 저장된 고양이 정보와 급여 기록이 삭제돼요. 삭제한 정보는 복구할 수 없어요.</p>
+                  <p className="text-sm text-[#555]">{provider === "kakao" ? "카카오 연결이 해제되고 " : ""}저장된 고양이 정보와 급여 기록이 삭제돼요. 삭제한 정보는 복구할 수 없어요.</p>
+                  {provider === "google" && <p className="text-xs text-[#555]">Google 계정 연결은 <a className="underline" href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 계정 설정</a>에서 관리할 수 있어요.</p>}
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={actionClass} disabled={busy} onClick={() => setConfirmWithdrawal(false)}>취소</button>
                     <button type="button" className="min-h-11 rounded-xl bg-[#a82d2d] px-4 text-sm font-semibold text-white disabled:opacity-60" disabled={busy} onClick={withdraw}>탈퇴하기</button>
                   </div>
                 </section>
               ) : (
-                <button type="button" className="min-h-11 text-sm text-[#8e3636] underline" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>회원 탈퇴 및 카카오 연결 해제</button>
+                <button type="button" className="min-h-11 text-sm text-[#8e3636] underline" disabled={busy} onClick={() => setConfirmWithdrawal(true)}>{provider === "kakao" ? "회원 탈퇴 및 카카오 연결 해제" : "회원 탈퇴"}</button>
               )}
             </div>
           </div>

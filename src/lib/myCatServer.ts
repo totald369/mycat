@@ -13,6 +13,7 @@ export const FLOW_SECONDS = 900;
 export const SESSION_SECONDS = 30 * 24 * 3600;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const USER_PATTERN = /^[1-9]\d{0,19}$/;
+const GOOGLE_USER_PATTERN = /^google:[A-Za-z0-9_-]{1,255}$/;
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 
 export function myCatJson(body: unknown, status = 200) {
@@ -20,12 +21,10 @@ export function myCatJson(body: unknown, status = 200) {
 }
 
 export function accountConfig() {
-  const clientId = process.env.KAKAO_REST_API_KEY?.trim();
-  const clientSecret = process.env.KAKAO_CLIENT_SECRET?.trim();
   const origin = process.env.MYCAT_ACCOUNT_ORIGIN?.trim();
   const redis = redisConfig();
-  if (!clientId || !clientSecret || !origin || !redis) {
-    throw new Error("Kakao account configuration is incomplete");
+  if (!origin || !redis) {
+    throw new Error("Account configuration is incomplete");
   }
   const url = new URL(origin);
   const local = process.env.NODE_ENV !== "production" && url.hostname === "localhost";
@@ -33,7 +32,7 @@ export function accountConfig() {
       url.origin !== origin) {
     throw new Error("Invalid account origin");
   }
-  return { clientId, clientSecret, origin, redis, secure: url.protocol === "https:" };
+  return { origin, redis, secure: url.protocol === "https:" };
 }
 
 type Config = ReturnType<typeof accountConfig>;
@@ -81,7 +80,7 @@ export async function sessionUser(config: Config, request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token || !TOKEN_PATTERN.test(token)) return null;
   const id = await readAccountValue(config, "session", token);
-  return id && USER_PATTERN.test(id) ? id : null;
+  return validAccountUser(id) ? id : null;
 }
 
 // Session index and profile changes are atomic so an old session cannot
@@ -135,6 +134,10 @@ export function validKakaoWebhook(authorization: string | null, adminKey: string
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+export function validAccountUser(user: string | null): user is string {
+  return !!user && (USER_PATTERN.test(user) || GOOGLE_USER_PATTERN.test(user));
+}
+
 export function validKakaoUser(user: string | null): user is string {
   return !!user && USER_PATTERN.test(user);
 }
@@ -167,17 +170,25 @@ return 1`, "4", key("sessions", user), key("profile", user), key("withdrawn", us
   if (result !== 1) throw new Error("Account deletion was not confirmed");
 }
 
-export function callbackUri(config: Config) {
-  return config.origin + "/api/auth/kakao/callback";
+export function kakaoCredentials() {
+  const clientId = process.env.KAKAO_REST_API_KEY?.trim();
+  const clientSecret = process.env.KAKAO_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) throw new Error("Kakao account configuration is incomplete");
+  return { clientId, clientSecret };
+}
+
+export function callbackUri(config: Config, provider: "kakao" | "google" = "kakao") {
+  return `${config.origin}/api/auth/${provider}/callback`;
 }
 
 export async function kakaoUser(config: Config, code: string) {
+  const { clientId, clientSecret } = kakaoCredentials();
   const tokenResponse = await fetch("https://kauth.kakao.com/oauth/token", {
     method: "POST",
     body: new URLSearchParams({
       grant_type: "authorization_code",
-      client_id: config.clientId,
-      client_secret: config.clientSecret,
+      client_id: clientId,
+      client_secret: clientSecret,
       redirect_uri: callbackUri(config),
       code,
     }),

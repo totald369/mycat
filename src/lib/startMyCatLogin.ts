@@ -1,10 +1,11 @@
+import type { AccountProvider } from "@/lib/accountProvider";
 import type { AccountPrivacyNotice } from "@/lib/privacy";
 import type { WizardPersistState } from "@/lib/wizardStorage";
 
 export class AccountPrivacyNoticeRequiredError extends Error {}
 
-export async function startMyCatLogin(wizard?: WizardPersistState, entry?: "step1", privacy?: AccountPrivacyNotice, completePrivacy = false) {
-  const response = await fetch("/api/auth/kakao", {
+export async function startMyCatLogin(wizard?: WizardPersistState, entry?: "step1", privacy?: AccountPrivacyNotice, completePrivacy = false, provider: AccountProvider = "kakao") {
+  const response = await fetch(`/api/auth/${provider}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ wizard, entry, privacy, completePrivacy }),

@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { accountProvider } from "@/lib/accountProvider";
+import { googleLoginEnabled } from "@/lib/googleOAuth";
 import {
   accountConfig, cookieOptions, myCatJson, readAccountValue, revokeSession, SESSION_COOKIE,
   sessionUser,
@@ -8,9 +10,9 @@ export async function GET(request: NextRequest) {
   try {
     const config = accountConfig();
     const user = await sessionUser(config, request);
-    if (!user) return myCatJson({}, 401);
+    if (!user) return myCatJson({ googleEnabled: googleLoginEnabled() }, 401);
     const value = await readAccountValue(config, "profile", user);
-    return myCatJson({ profile: value ? JSON.parse(value) : null });
+    return myCatJson({ profile: value ? JSON.parse(value) : null, provider: accountProvider(user), googleEnabled: googleLoginEnabled() });
   } catch {
     return myCatJson({}, 503);
   }

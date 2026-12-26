@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   accountConfig, cookieOptions, eraseAccount, FLOW_COOKIE, kakaoAdminConfig,
-  myCatJson, SESSION_COOKIE, sessionUser, unlinkKakaoUser,
+  myCatJson, SESSION_COOKIE, sessionUser, unlinkKakaoUser, validKakaoUser,
 } from "@/lib/myCatServer";
 
 export async function POST(request: NextRequest) {
@@ -10,8 +10,10 @@ export async function POST(request: NextRequest) {
     if (request.headers.get("origin") !== config.origin) return myCatJson({}, 403);
     const user = await sessionUser(config, request);
     if (!user) return myCatJson({}, 401);
-    const { adminKey } = kakaoAdminConfig();
-    await unlinkKakaoUser(user, adminKey);
+    if (validKakaoUser(user)) {
+      const { adminKey } = kakaoAdminConfig();
+      await unlinkKakaoUser(user, adminKey);
+    }
     await eraseAccount(config, user);
     const response = myCatJson({ ok: true });
     response.cookies.set(SESSION_COOKIE, "", cookieOptions(config, 0));

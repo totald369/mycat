@@ -1,4 +1,8 @@
+import type { AccountProvider } from "@/lib/accountProvider";
+
 export const PRIVACY_VERSION = "2026-12-25";
+export const GOOGLE_ACCOUNT_PRIVACY_VERSION = "2026-12-26";
+export const accountPrivacyVersion = (provider: AccountProvider) => provider === "google" ? GOOGLE_ACCOUNT_PRIVACY_VERSION : PRIVACY_VERSION;
 export const PRIVACY_PREFERENCES_KEY = "mycat-privacy-v1";
 
 export type PrivacyPreferences = {
@@ -9,10 +13,10 @@ export type PrivacyPreferences = {
 
 export type AccountPrivacyNotice = { version: string; ageConfirmed: true };
 
-export function isAccountPrivacyNotice(value: unknown): value is AccountPrivacyNotice {
+export function isAccountPrivacyNotice(value: unknown, provider: AccountProvider = "kakao"): value is AccountPrivacyNotice {
   if (!value || typeof value !== "object") return false;
   const notice = value as Partial<AccountPrivacyNotice>;
-  return notice.version === PRIVACY_VERSION && notice.ageConfirmed === true;
+  return notice.version === accountPrivacyVersion(provider) && notice.ageConfirmed === true;
 }
 
 export function parsePrivacyPreferences(raw: string | null): PrivacyPreferences | null {
