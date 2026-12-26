@@ -73,8 +73,8 @@ export default function Step1Page() {
     const status = new URLSearchParams(window.location.search).get("status");
     if (status === "signed-in" || status === "cancelled" || status === "login-failed") {
       setLoginNotice(status === "signed-in"
-        ? "카카오 로그인이 완료됐어요. 결과 화면에서 급여 정보를 저장해 주세요."
-        : "카카오 로그인을 완료하지 못했어요. 다시 시도하거나 계산을 계속해 주세요.");
+        ? "로그인이 완료됐어요. 결과 화면에서 급여 정보를 저장해 주세요."
+        : "로그인을 완료하지 못했어요. 다시 시도하거나 계산을 계속해 주세요.");
       window.history.replaceState(window.history.state, "", "/step1");
     }
     const s = readWizardState().step1;
